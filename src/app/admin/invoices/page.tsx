@@ -9,7 +9,7 @@ import { isExtraInvoice } from "@/lib/invoice-kind";
 import { recipientPresetsOf, type BillingTerms } from "@/lib/billing-terms";
 import { InvoiceRowCard, type InvoiceRow } from "./invoice-row-card";
 import { SentInvoices } from "./sent-invoices";
-import { loadMonthProfits } from "@/lib/month-profit";
+import { loadMonthProfits, latestSent } from "@/lib/month-profit";
 
 function Section({ title, hint, rows, empty }: { title: string; hint: string; rows: InvoiceRow[]; empty: string }) {
   return (
@@ -36,6 +36,12 @@ export default async function InvoicesPage() {
     prisma.invoice.findMany({ include: { client: true }, orderBy: { createdAt: "desc" }, take: 300 }),
   ]);
 
+  // 入金ボタンは、売上に数えている「送付済みの一番新しい版」にだけ出す(古い版・置き換えられた版には出さない)。
+  // 訂正版の状態が REISSUED のこともあるので、状態ではなく「系列ごとの最新版」で決める(month-profit.ts と同じ判定)。
+  const latestSentIds = new Set(
+    latestSent(invoices.filter((i) => (i.status === "FINALIZED" || i.status === "REISSUED") && i.sentAt !== null)).map((i) => i.id),
+  );
+
   const toRow = (i: (typeof invoices)[number], note: string): InvoiceRow => ({
     id: i.id,
     clientName: i.client.name,
@@ -58,8 +64,8 @@ export default async function InvoicesPage() {
     .sort((a, b) => ((b.sentAt ?? b.finalizedAt ?? b.createdAt).getTime()) - ((a.sentAt ?? a.finalizedAt ?? a.createdAt).getTime()))
     .map((i) => ({
       ...toRow(i, `送付 ${formatJst((i.sentAt ?? i.finalizedAt ?? i.createdAt))}`),
-      // 入金ボタンは、2026年10月稼働分から。訂正版で置き換え済み(REISSUED)の請求には出さない。
-      showPayment: i.status === "FINALIZED" && i.yearMonth >= "2026-10",
+      // 入金ボタンは、2026年10月稼働分から。売上に数えている最新の版だけ。
+      showPayment: latestSentIds.has(i.id) && i.yearMonth >= "2026-10",
       paymentStatus: i.paymentStatus,
       receivedAmount: i.receivedAmount,
     }));

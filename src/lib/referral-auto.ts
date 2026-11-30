@@ -9,18 +9,12 @@ import { currentJstYearMonth } from "@/lib/time";
 
 // 紹介リファラル(渡辺さん)の自動計算。支払い月ごとに、承認済みの別途報酬(REFERRAL)を自動で作る・更新する。
 //   リファラル = 日割り後の単価 − 会社取り分 − 日割り後の本人支払い(紹介された人ごと。計算は referral-calc.ts)
-// ・稼働月 = 支払い月 − 紹介された人の「支払い月のずれ」(当月払い=当月分 / 翌月払い=前月分)
+// ・稼働月 = 支払い月(渡辺さんには当月末に払う。紹介された人の本人支払いが翌月払いでも同じ。柴田も11月末払いは11月稼働分)
 // ・単価の日割りは請求書と同じ(invoice-draft.ts の staffFromRule)、本人支払いは earnings.ts と同じ
 // ・振込済みになった行、却下された行は触らない。手入力のリファラル申請がある月は、二重に払わないよう自動では作らない
 // ・出勤日数が増えるたびに金額が積み上がる(月末まで再計算される)
 
 export const AUTO_REFERRAL_REVIEWER = "自動計算(リファラル)";
-
-const shiftMonth = (ym: string, delta: number) => {
-  const [y, m] = ym.split("-").map(Number);
-  const d = new Date(Date.UTC(y, m - 1 + delta, 1));
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
-};
 
 export type ReferralSyncResult = { created: number; updated: number; skipped: string[] };
 
@@ -59,7 +53,8 @@ export async function syncReferralCompensation(paymentMonth: string, now: Date =
     let failed = 0; // 計算できなかった人がいる(一部の人だけで承認済みの申請を作ると、払い漏れになるため)
     for (const person of referees) {
       const link = refLinks.find((l) => l.refereeStaffId === person.id)!;
-      const workMonth = shiftMonth(paymentMonth, -(person.fixedPaymentMonthOffset ?? 0));
+      // 渡辺さんのリファラルは、紹介された人の本人支払いが翌月末払いでも、当月末に払う(2026-11-30 決定)。稼働月 = 支払い月。
+      const workMonth = paymentMonth;
       const owners = clients.filter((c) => activeShiftRules(c.billingTerms as BillingTerms | null, workMonth).some((r) => normName(r.staffName) === normName(person.name)));
       if (owners.length !== 1) {
         result.skipped.push(`${person.name}: ${workMonth}の請求契約が${owners.length}社あるため計算できない`);
