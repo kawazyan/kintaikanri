@@ -18,9 +18,14 @@ function ProfitSummary({ p }: { p: MonthProfit }) {
   return (
     <div className="mt-3 rounded-2xl border border-[#cbd5e1] bg-[#f1f5f9] p-3">
       <div className="grid gap-3 sm:grid-cols-3">
-        {item("月の合計売上（税抜）", yen(p.salesExTax), `税込 ${yen(p.salesInclTax)}・請求${p.invoiceCount}件`)}
+        {item("月の合計売上（入金ベース・税抜）", yen(p.salesExTax), `入金 税込 ${yen(p.salesInclTax)}・入金済 ${p.paidCount}件${p.diffCount ? `・相違有 ${p.diffCount}件（入金額で計上）` : ""}`)}
         {item("支払い予定金額", yen(p.payTotal), `スタッフ報酬＋経費 ${yen(p.staffPay)}・別途報酬 ${yen(p.bonus)}・広告費 ${yen(p.adCost)}・外注費 ${yen(p.outsourcing)}`)}
-        {item("粗利（税抜）", yen(p.grossProfit), "売上（税抜）− 支払い予定", p.grossProfit < 0 ? "text-[#be123c]" : "text-[#047857]")}
+        {item("粗利（税抜）", yen(p.grossProfit), "入金ベース売上 − 支払い予定", p.grossProfit < 0 ? "text-[#be123c]" : "text-[#047857]")}
+      </div>
+      <div className="mt-3 grid gap-3 sm:grid-cols-3">
+        {item("未入金の請求", yen(p.unpaidExTax), `税抜・${p.unpaidCount}件（売上・粗利には入っていません）。請求ベースの売上 ${yen(p.billedExTax)}（税抜）`, p.unpaidCount > 0 ? "text-[#b45309]" : "text-[#0f172a]")}
+        {item("支払い済み", yen(p.paidOut), `スタッフ報酬の振込完了＋リファラルのみの人の振込完了。未払い ${yen(Math.max(0, p.payTotal - p.paidOut))}（広告費・外注費は記録がないため支払い済みに含まず）`)}
+        {item("実際の手残り（税抜）", yen(p.netCash), "入金ベース売上 − 支払い済み", p.netCash < 0 ? "text-[#be123c]" : "text-[#047857]")}
       </div>
       {p.staffPayUnknown.length > 0 && (
         <p className="mt-2 text-xs font-bold text-[#b45309]">報酬の金額が決まっていないスタッフがいるため、支払い予定に入っていません: {p.staffPayUnknown.join("、")}</p>
@@ -62,7 +67,7 @@ function ProfitSummary({ p }: { p: MonthProfit }) {
           </div>
         </details>
       )}
-      <p className="mt-2 text-xs text-[#475569]">送付済みの請求（訂正版は最新の版）が対象です。粗利に固定費・税金などは含みません。</p>
+      <p className="mt-2 text-xs text-[#475569]">送付済みの請求（訂正版は最新の版）が対象です。売上は入金された分だけ（相違有は入金額）。2026年9月稼働分以前は入金ボタンがないため、請求額を入金済みとして数えます。粗利に固定費・税金などは含みません。</p>
     </div>
   );
 }

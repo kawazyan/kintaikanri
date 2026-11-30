@@ -56,7 +56,13 @@ export default async function InvoicesPage() {
   const sent = invoices
     .filter((i) => i.status === "FINALIZED" || i.status === "REISSUED")
     .sort((a, b) => ((b.sentAt ?? b.finalizedAt ?? b.createdAt).getTime()) - ((a.sentAt ?? a.finalizedAt ?? a.createdAt).getTime()))
-    .map((i) => toRow(i, `送付 ${formatJst((i.sentAt ?? i.finalizedAt ?? i.createdAt))}`));
+    .map((i) => ({
+      ...toRow(i, `送付 ${formatJst((i.sentAt ?? i.finalizedAt ?? i.createdAt))}`),
+      // 入金ボタンは、2026年10月稼働分から。訂正版で置き換え済み(REISSUED)の請求には出さない。
+      showPayment: i.status === "FINALIZED" && i.yearMonth >= "2026-10",
+      paymentStatus: i.paymentStatus,
+      receivedAmount: i.receivedAmount,
+    }));
 
   // 送付済みの請求がある月(新しい順に最大6か月)の、売上・支払い予定・粗利。
   const profitMonths = [...new Set(sent.map((r) => r.yearMonth))].sort().reverse().slice(0, 6);

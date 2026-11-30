@@ -719,6 +719,9 @@ model Invoice {
   sentAt DateTime? // 取引先へメール送信した日時
   sentTo String? // 送信先(カンマ区切り。CC含む)
   recipientEmails String? // 送信先メール(手入力。複数可・カンマ区切り)。あれば取引先の登録より優先(店舗ごとに宛先が違う取引先用)
+  paymentStatus String? // 入金状況。PAID=入金済 / DIFF=相違有(金額手入力) / null=未入金
+  receivedAmount Int? // 実際に入金された金額(税込)。入金済のときは請求の税込合計と同じ
+  paymentUpdatedAt DateTime? // 入金状況を押した日時
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   lines InvoiceLine[]

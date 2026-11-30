@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { RowDeleteButton } from "./row-delete-button";
+import { PaymentButtons } from "./payment-buttons";
 
 export type InvoiceRow = {
   id: string;
@@ -12,6 +13,10 @@ export type InvoiceRow = {
   sent: boolean; // メールを送付した記録がある
   extra: boolean; // 新規請求書(営業協力費など、稼働とは別の請求)
   branch: string | null; // 請求先(店舗)。未設定=会社あて
+  // 送付済みの請求の入金状況(2026年10月稼働分から。それ以前・訂正版で置き換え済みの請求は出さない)
+  showPayment?: boolean;
+  paymentStatus?: string | null;
+  receivedAmount?: number | null;
 };
 
 // 請求管理の一覧の1行(下書き・承認済み・送付済みで共通)。
@@ -29,6 +34,7 @@ export function InvoiceRowCard({ r }: { r: InvoiceRow }) {
         <p className="text-lg font-black">¥{r.total.toLocaleString()}</p>
       </Link>
       <RowDeleteButton id={r.id} invoiceNumber={r.invoiceNumber} clientName={r.clientName} total={r.total} needsNumber={r.needsNumber} sent={r.sent} />
+      {r.showPayment && <PaymentButtons id={r.id} total={r.total} status={r.paymentStatus ?? null} receivedAmount={r.receivedAmount ?? null} />}
     </div>
   );
 }
