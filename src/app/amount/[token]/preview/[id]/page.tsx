@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { findPreviewInvoice } from "@/lib/amount-entry-server";
+import { prisma } from "@/lib/prisma";
 import { SendPreparedForm } from "./send-form";
 import { PdfPages } from "./pdf-pages";
 
@@ -26,14 +27,31 @@ export default async function PreviewPage({ params }: { params: Promise<{ token:
       </div>
     );
   }
-  const { invoice, client } = found;
+  const { invoice, client, entry } = found;
+  // 振込予定額(割合の設定がある取引先だけ)。金額入力で自動で入れた「支払い金額(手入力)」。
+  let payAmount: number | null = null;
+  let payeeName = "スタッフ";
+  if (entry.staffId && entry.payRatePercent) {
+    const saved = await prisma.manualPayAmount.findUnique({ where: { staffId_yearMonth: { staffId: entry.staffId, yearMonth: invoice.yearMonth } }, select: { amount: true } });
+    const st = await prisma.staff.findUnique({ where: { id: entry.staffId }, select: { name: true } });
+    if (st) payeeName = `${st.name.split(/[\s\u3000]+/)[0]}さん`;
+    payAmount = saved?.amount ?? Math.floor((invoice.subtotalExTax * entry.payRatePercent) / 100);
+  }
   const [y, m] = invoice.yearMonth.split("-");
   const base = `/amount/${token}/pdf/${id}`;
   return (
     <div className="admin-theme min-h-dvh">
       <main className="mx-auto max-w-3xl px-4 py-6">
         <h1 className="kj-page-title">{client.name}　請求内容の確認</h1>
-        <p>内容を確認して「この内容で送信する」を押すと、請求書と明細書が取引先へ届きます。送信は取り消せません。</p>
+        <p>内容を確認して「この内容で送信する」を押すと、請求書と明細書が取引先へ届きます。</p>
+
+        {payAmount !== null && (
+          <section className={`${cardClass} mt-5`}>
+            <h2 className="text-base font-black text-slate-900">{y}年{Number(m)}月分　{payeeName}への振込予定額（クライアントには開示されません）</h2>
+            <p className="mt-2 text-sm text-slate-700">請求額（税抜）{yen(invoice.subtotalExTax)} × {entry.payRatePercent}%（円未満切り捨て）</p>
+            <p className="mt-2 text-2xl font-black text-slate-900">{yen(payAmount)}</p>
+          </section>
+        )}
 
         <section className={`${cardClass} mt-5`}>
           <h2 className="text-base font-black text-slate-900">請求書</h2>

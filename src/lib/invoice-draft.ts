@@ -25,6 +25,7 @@ export type StatementStaff = {
   places: string[]; // 稼働場所(店舗名)
   carriers: string[]; // キャリア
   dates: string[]; // 出勤した日(YYYY-MM-DD, 昇順)
+  absentDates?: string[]; // 欠勤した日(YYYY-MM-DD, 昇順)。シフトは登録されていたが出勤しなかった過去の日。請求内訳書の出勤日の下に載せる
   dayPlaces?: Record<string, string>; // 出勤した日(YYYY-MM-DD) → その日の稼働店舗
   days: number; // 合計稼働日数
   serviceExTax: number; // 業務委託費(税抜)
@@ -199,6 +200,19 @@ async function staffFromRule(ctx: RuleCtx, rule: ShiftBillingRule, manual?: Manu
       .map((s) => toJstDateValue(s.startTime))
   ).size;
   const plannedDays = registeredDays || (rule.plannedDays ?? 0);
+  // 欠勤日: この契約に当てはまるシフトのうち、その日(JST)が終わっているのに稼働していない日(稼働した日は除く)。
+  const nowForAbsence = new Date();
+  const absentDates = [
+    ...new Set(
+      shifts
+        .filter((s) => !done.some((d) => d.id === s.id))
+        .filter((s) => ruleMatchesShift(matchRule, person.name, s.storeName, toJstDateValue(s.startTime)))
+        .filter((s) => ownerOk(ruleIndex.owners(person.name, s.storeName, toJstDateValue(s.startTime)).length))
+        .filter((s) => nowForAbsence >= jstDayRange(s.startTime).end)
+        .map((s) => toJstDateValue(s.startTime))
+        .filter((d) => !dayStore.has(d))
+    ),
+  ].sort();
   const deduct = rule.contract === "MONTHLY" && rule.absenceDeduction === "YES" && plannedDays > 0;
   const baseDaily = deduct ? Math.floor(rule.rateExTax / plannedDays) : 0;
   // 欠勤がない(登録されたシフトを全日稼働した)月は満額。日割りの式は、実際に欠勤で減算するときだけ載せる。
@@ -250,6 +264,7 @@ async function staffFromRule(ctx: RuleCtx, rule: ShiftBillingRule, manual?: Manu
     places: [...new Set(done.map((s) => uni(s.storeName)))],
     carriers: terms.carriers?.length ? terms.carriers : [...new Set(done.map((s) => s.carrier))],
     dates,
+    ...(absentDates.length ? { absentDates } : {}),
     dayPlaces: Object.fromEntries([...dayStore].map(([d, n]) => [d, uni(n)])),
     days: dates.length,
     serviceExTax: service,

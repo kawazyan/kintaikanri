@@ -6,7 +6,6 @@ export const metadata = { title: "金額入力", robots: { index: false, follow:
 
 const TZ = "Asia/Tokyo";
 const fmtDay = (d: Date) => d.toLocaleDateString("ja-JP", { timeZone: TZ, month: "numeric", day: "numeric", weekday: "short" });
-const fmtDateTime = (d: Date) => d.toLocaleString("ja-JP", { timeZone: TZ, year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 const yen = (n: number) => `¥${n.toLocaleString("ja-JP")}`;
 
 // 対象月の前後の月(日本時間基準)。
@@ -57,20 +56,18 @@ export default async function AmountEntryPage({ params, searchParams }: { params
     : [];
   const rows = shifts.map((s) => ({ id: s.id, day: fmtDay(s.startTime), store: s.storeName }));
 
-  const sent = await prisma.invoice.findMany({
-    where: { clientId: client.id, sentAt: { not: null } },
-    select: { yearMonth: true, subtotalExTax: true, totalInclTax: true, sentAt: true },
-    orderBy: { sentAt: "desc" },
-    take: 12,
-  });
-
+  const staffRow = entry.staffId ? await prisma.staff.findUnique({ where: { id: entry.staffId }, select: { name: true } }) : null;
+  const payeeName = staffRow ? `${staffRow.name.split(/[\s\u3000]+/)[0]}さん` : "スタッフ";
+  const sentPay = sentMonth && entry.staffId && entry.payRatePercent
+    ? (await prisma.manualPayAmount.findUnique({ where: { staffId_yearMonth: { staffId: entry.staffId, yearMonth: sentMonth } }, select: { amount: true } }))?.amount ?? null
+    : null;
   return (
     <div className="admin-theme min-h-dvh">
       <main className="mx-auto max-w-3xl px-4 py-6">
         <h1 className="kj-page-title">{client.name}</h1>
-        <p>金額を入力して内容を確認したあと、送信すると請求書と明細書が取引先へ届きます。送信は取り消せません。</p>
+        <p>金額を入力して内容を確認したあと、送信すると請求書と明細書が取引先へ届きます。</p>
         {sentMonth && (
-          <p className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm font-bold text-emerald-900">{sentMonth.replace("-", "年")}月分を送信しました。下の「送信済みの請求」に並んでいます。</p>
+          <p className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm font-bold text-emerald-900">{sentMonth.replace("-", "年")}月分を送信しました。{sentPay !== null && `　${payeeName}への振込予定額（クライアントには開示されません）: ${yen(sentPay)}`}</p>
         )}
 
         <section className={`${cardClass} mt-5`}>
@@ -118,35 +115,6 @@ export default async function AmountEntryPage({ params, searchParams }: { params
           )}
         </section>
 
-        <section className={`${cardClass} mt-5`}>
-          <h2 className="text-base font-black text-slate-900">送信済みの請求</h2>
-          {sent.length === 0 ? (
-            <p className="mt-4 text-sm text-slate-600">まだ送信した請求はありません。</p>
-          ) : (
-            <div className="mt-4 overflow-x-auto">
-              <table className="w-full min-w-[420px] border-collapse">
-                <thead>
-                  <tr>
-                    <th className={thClass}>対象月</th>
-                    <th className={thClass}>税抜</th>
-                    <th className={thClass}>税込</th>
-                    <th className={thClass}>送信日時</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {sent.map((i) => (
-                    <tr key={`${i.yearMonth}-${i.sentAt?.toISOString()}`}>
-                      <td className={tdClass}>{i.yearMonth.replace("-", "年")}月</td>
-                      <td className={tdClass}>{yen(i.subtotalExTax)}</td>
-                      <td className={tdClass}>{yen(i.totalInclTax)}</td>
-                      <td className={tdClass}>{i.sentAt ? fmtDateTime(i.sentAt) : "—"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
       </main>
     </div>
   );

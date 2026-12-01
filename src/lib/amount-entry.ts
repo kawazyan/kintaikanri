@@ -7,16 +7,18 @@ export const AMOUNT_ENTRY_MAX_EX = 100_000_000;
 
 // staffId: この画面に出す稼働(出退勤・店舗)を絞るスタッフ。この取引先の稼働者だけを表示するために使う。
 // carrier: 明細書に出すキャリア(例: SoftBank)。
-export type AmountEntryConfig = { token: string; approverName: string; staffId?: string; carrier?: string };
+// payRatePercent: 入力された税抜金額のうち、staffId のスタッフに払う割合(%)。あれば、入力のたびにそのスタッフのその月の支払い金額(手入力)を「金額×割合(円未満切り捨て)」で自動で入れる(例: 75)。
+export type AmountEntryConfig = { token: string; approverName: string; staffId?: string; carrier?: string; payRatePercent?: number };
 
 export function amountEntryOf(billingTerms: unknown): AmountEntryConfig | null {
-  const v = (billingTerms as { amountEntry?: { token?: unknown; approverName?: unknown; staffId?: unknown; carrier?: unknown } } | null)?.amountEntry;
+  const v = (billingTerms as { amountEntry?: { token?: unknown; approverName?: unknown; staffId?: unknown; carrier?: unknown; payRatePercent?: unknown } } | null)?.amountEntry;
   if (!v || typeof v.token !== "string" || !v.token || typeof v.approverName !== "string" || !v.approverName) return null;
   return {
     token: v.token,
     approverName: v.approverName,
     ...(typeof v.staffId === "string" && v.staffId ? { staffId: v.staffId } : {}),
     ...(typeof v.carrier === "string" && v.carrier.trim() ? { carrier: v.carrier.trim() } : {}),
+    ...(typeof v.payRatePercent === "number" && v.payRatePercent > 0 && v.payRatePercent <= 100 ? { payRatePercent: v.payRatePercent } : {}),
   };
 }
 

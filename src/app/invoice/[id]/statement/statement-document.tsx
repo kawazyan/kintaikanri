@@ -48,6 +48,8 @@ function AttendanceDays({ yearMonth, staff }: { yearMonth: string; staff: Statem
     const p = staff.dayPlaces?.[d]?.trim() || (staff.places.length === 1 ? staff.places[0]?.trim() : "");
     return p && p !== "未定" ? p : UNKNOWN_PLACE;
   };
+  // 欠勤日。修正画面で稼働日に足した日は欠勤から外す。
+  const absent = (staff.absentDates ?? []).filter((d) => !staff.dates.includes(d));
   const groups = new Map<string, string[]>();
   for (const d of staff.dates) groups.set(placeOf(d), [...(groups.get(placeOf(d)) ?? []), d]);
   return (
@@ -73,6 +75,23 @@ function AttendanceDays({ yearMonth, staff }: { yearMonth: string; staff: Statem
         </View>
       ))}
       {staff.dates.length === 0 && <Text>―</Text>}
+      {absent.length > 0 && (
+        <View style={{ marginTop: 2 }}>
+          <Text style={{ fontSize: 9, color: "#b4545a", marginBottom: 3 }}>欠勤　{absent.length}日</Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+            {absent.map((d) => {
+              const [yy, mm, dd] = d.split("-").map(Number);
+              const wd = new Date(Date.UTC(yy, mm - 1, dd)).getUTCDay();
+              return (
+                <View key={d} style={{ width: "8.6%", marginRight: "0.4%", marginBottom: 4, alignItems: "center", borderWidth: 1, borderStyle: "dashed", borderColor: "#b4545a", borderRadius: 4, paddingVertical: 2, backgroundColor: "#ffffff" }}>
+                  <Text style={{ fontSize: 11, color: "#b4545a" }}>{dd}</Text>
+                  <Text style={{ fontSize: 6.5, color: "#b4545a" }}>{WEEKDAYS[wd]}・欠</Text>
+                </View>
+              );
+            })}
+          </View>
+        </View>
+      )}
     </View>
   );
 }
