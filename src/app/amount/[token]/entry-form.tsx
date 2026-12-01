@@ -32,7 +32,7 @@ export function AmountEntryForm({ token, months, defaultMonth }: { token: string
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       <label className="block">
-        <span className={labelClass}>対象月</span>
+        <span className={labelClass}>請求対象月</span>
         <select value={yearMonth} onChange={(e) => setYearMonth(e.target.value)} disabled={pending} className={inputClass}>
           {months.map((m) => (
             <option key={m} value={m}>{m.replace("-", "年")}月</option>
@@ -41,7 +41,7 @@ export function AmountEntryForm({ token, months, defaultMonth }: { token: string
       </label>
       <label className="block">
         <span className={labelClass}>金額（税抜・円）</span>
-        <input type="text" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="例: 650000" disabled={pending} className={inputClass} required />
+        <input type="text" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="例: 550000" disabled={pending} className={inputClass} required />
       </label>
       <button
         type="submit"
