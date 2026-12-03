@@ -2,7 +2,7 @@ import path from "node:path";
 import { Document, Page, Text, View, Font, StyleSheet } from "@react-pdf/renderer";
 import { staffBillableExTax, type StatementExtra, type StatementSnapshot, type StatementStaff } from "@/lib/invoice-draft";
 import { travelLineLabel } from "@/lib/billing";
-import { softWrap } from "@/lib/soft-wrap";
+import { softWrap, wrapAtSpaces } from "@/lib/soft-wrap";
 
 Font.register({
   family: "NotoSerifJP",
@@ -144,12 +144,16 @@ function StaffBlock({ yearMonth, s, showItems, serviceLabel }: { yearMonth: stri
 }
 
 // 取引先全体の項目(広告費など)の表。広告費(店舗・期間あり)は「イベント主催店舗／イベント開催期間」の表にする。
-function ExtrasBlock({ extras }: { extras: StatementExtra[] }) {
+function ExtrasBlock({ extras, note }: { extras: StatementExtra[]; note?: string }) {
   if (!extras.length) return null;
+  // 見出し: 広告費の行(店舗・期間あり)だけなら「広告費」、それ以外の行(経費など)だけなら「経費」、両方あれば「広告費・経費」。
+  const hasAd = extras.some((e) => e.store && e.period);
+  const hasOtherExtra = extras.some((e) => !(e.store && e.period));
+  const blockTitle = hasAd && hasOtherExtra ? "広告費・経費" : hasAd ? "広告費" : "経費";
   return (
           <View style={st.staffBlock} wrap={false}>
             <View style={st.staffHead}>
-              <Text style={st.staffName}>広告費</Text>
+              <Text style={st.staffName}>{blockTitle}</Text>
             </View>
             {extras.some((e) => e.store && e.period) && (
               <View>
@@ -177,10 +181,16 @@ function ExtrasBlock({ extras }: { extras: StatementExtra[] }) {
                 {extras.filter((e) => !(e.store && e.period)).map((e, k) => (
                   <View key={k} style={st.itemRow}>
                     <Text style={st.cItem}>{softWrap(e.label, ITEM_COL_EM)}</Text>
-                    <Text style={st.cCalc}>{e.calc || `${yen(e.amountExTax)}＋税で計算`}</Text>
+                    <Text style={st.cCalc}>{e.calc ? wrapAtSpaces(e.calc, 21) : `${yen(e.amountExTax)}＋税で計算`}</Text>
                     <Text style={st.cAmt}>{yen(e.amountExTax)}</Text>
                   </View>
                 ))}
+                {note?.trim() && (
+                  <View style={st.itemRow}>
+                    <Text style={st.cItem}>備考</Text>
+                    <Text style={{ width: "70%", paddingHorizontal: 6, lineHeight: 1.1 }}>{note.trim()}</Text>
+                  </View>
+                )}
               </View>
             )}
             <View style={st.subRow}>
@@ -399,7 +409,7 @@ export function StatementDocument({ data, totals }: { data: StatementSnapshot; t
           </View>
         )}
 
-        {!manual && !sectioned && <ExtrasBlock extras={data.clientExtras ?? []} />}
+        {!manual && !sectioned && <ExtrasBlock extras={data.clientExtras ?? []} note={data.extrasNote} />}
 
         <View wrap={false}>
         {!manual && (

@@ -34,3 +34,26 @@ function wrapLine(line: string, maxEm: number): string[] {
 export function softWrap(text: string, maxEm: number): string {
   return text.split("\n").flatMap((line) => wrapLine(line, maxEm)).join("\n");
 }
+
+// 全角の空白「　」で区切った語句を、maxEm に収まる範囲で詰めて改行する(語句の途中では切らない)。
+// 英語の自動ハイフン処理で「ガソリン-代」のように途中で切れるのを防ぐ。1語句だけで収まらないときは softWrap に任せる。
+export function wrapAtSpaces(text: string, maxEm: number): string {
+  return text
+    .split("\n")
+    .map((line) => {
+      if (!line.includes("　")) return softWrap(line, maxEm);
+      const lines: string[] = [];
+      let cur = "";
+      for (const seg of line.split("　")) {
+        if (!cur) cur = seg;
+        else if (widthOf(cur) + 1 + widthOf(seg) <= maxEm) cur += "　" + seg;
+        else {
+          lines.push(cur);
+          cur = seg;
+        }
+      }
+      lines.push(cur);
+      return lines.map((l) => softWrap(l, maxEm)).join("\n");
+    })
+    .join("\n");
+}

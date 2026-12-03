@@ -72,6 +72,8 @@ export type StatementSnapshot = {
   taxRounding?: TaxRounding;
   // 請求内訳書での「業務委託費」の呼び方(例: 稼働費)。請求書の品目「業務委託費一式」は変えない。
   serviceLabel?: string;
+  // 請求内訳書の、取引先全体の項目(経費など)の表の最後に出す「備考」の文。省略=備考欄なし。
+  extrasNote?: string;
   // 請求内訳書の「〇年〇月請求分」の「請求分」の部分(省略=請求分。送付済みの古い請求は「稼働分」を保存してある)。
   monthSuffix?: string;
 };
