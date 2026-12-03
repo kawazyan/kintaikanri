@@ -1063,3 +1063,35 @@ model ReferralPayeePaid {
   operatorName String?
   @@unique([ruleId, workMonth])
 }
+
+// 他社(イマキヨなど)から給料が直接出る人への「最低保証」と前借り(2026-12-03〜。管理画面のみ・本人には見せない)。
+// 当社の支払い = max(0, 保証額 − 他社からの手取り) − 前借りの返済。返済は差額から引き、残りは持ち越す。
+model StaffGuarantee {
+  id String @id @default(cuid())
+  staffId String @unique
+  floorAmount Int // 保証額(円)。他社の手取りがこれ未満なら差額を当社が払う
+  deductFromMonth String // この勤務月(YYYY-MM)の差額から前借りを引く
+  thirdPartyName String // 給料を直接払う会社(表示用)
+  createdAt DateTime @default(now())
+}
+
+model StaffAdvance {
+  id String @id @default(cuid())
+  staffId String
+  yearMonth String // 前借りした月(YYYY-MM)
+  amount Int
+  note String?
+  createdAt DateTime @default(now())
+  @@index([staffId])
+}
+
+model StaffGuaranteeMonth {
+  id String @id @default(cuid())
+  staffId String
+  workMonth String // 勤務月(YYYY-MM)
+  netAmount Int // その勤務月分に他社から振り込まれた手取り額
+  note String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([staffId, workMonth])
+}
