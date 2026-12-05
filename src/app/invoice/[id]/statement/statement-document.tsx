@@ -149,7 +149,9 @@ function ExtrasBlock({ extras, note }: { extras: StatementExtra[]; note?: string
   // 見出し: 広告費の行(店舗・期間あり)だけなら「広告費」、それ以外の行(経費など)だけなら「経費」、両方あれば「広告費・経費」。
   const hasAd = extras.some((e) => e.store && e.period);
   const hasOtherExtra = extras.some((e) => !(e.store && e.period));
-  const blockTitle = hasAd && hasOtherExtra ? "広告費・経費" : hasAd ? "広告費" : "経費";
+  // 広告費以外の行がすべて交通費相当額(新幹線代など)なら「経費」ではなく「交通費相当額」と呼ぶ。
+  const otherName = extras.filter((e) => !(e.store && e.period)).every((e) => e.category === "TRAVEL") ? "交通費相当額" : "経費";
+  const blockTitle = hasAd && hasOtherExtra ? `広告費・${otherName}` : hasAd ? "広告費" : otherName;
   return (
           <View style={st.staffBlock} wrap={false}>
             <View style={st.staffHead}>
@@ -229,6 +231,7 @@ export function sectionsOf(data: Pick<StatementSnapshot, "staff" | "clientExtras
     const g = get(e.section);
     g.extras.push(e);
     if (e.store && e.period) g.ads += e.amountExTax;
+    else if (e.category === "TRAVEL") g.travel += e.amountExTax;
     else g.other += e.amountExTax;
     g.total += e.amountExTax;
   }
@@ -339,12 +342,13 @@ function summaryRows(data: StatementSnapshot): { label: string; amountExTax: num
   const sum = (xs: { amountExTax: number }[]) => xs.reduce((a, e) => a + e.amountExTax, 0);
   const ce = data.clientExtras ?? [];
   const ads = ce.filter((e) => e.store && e.period);
-  const rest = ce.filter((e) => !(e.store && e.period));
+  const travelExtras = ce.filter((e) => !(e.store && e.period) && e.category === "TRAVEL");
+  const rest = ce.filter((e) => !(e.store && e.period) && e.category !== "TRAVEL");
   const goods = rest.filter((e) => e.label.includes("商材"));
   const others = [...rest.filter((e) => !e.label.includes("商材")), ...data.staff.flatMap((s) => s.extras ?? [])];
   return [
     { label: svcLabel(data), amountExTax: sum(data.staff.map((s) => ({ amountExTax: s.serviceExTax ?? 0 }))) },
-    { label: "交通費相当額", amountExTax: sum(data.staff.map((s) => ({ amountExTax: s.travel.amountExTax }))) },
+    { label: "交通費相当額", amountExTax: sum(data.staff.map((s) => ({ amountExTax: s.travel.amountExTax }))) + sum(travelExtras) },
     { label: "広告掲載費", amountExTax: sum(ads) },
     { label: "商材費", amountExTax: sum(goods) },
     { label: "その他", amountExTax: sum(others) },

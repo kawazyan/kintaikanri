@@ -17,7 +17,8 @@ import { splitByStore } from "@/lib/store-sections";
 // 請求書は「業務委託費一式」の1行だけ。計算方法と内訳はすべてこの明細書に書く。
 // store/period は広告費(K.J EVENT)の行だけ持つ。あれば明細書で「イベント主催店舗／イベント開催期間」の表にする。
 // section: 店舗別の内訳書にするときの店舗(区分)名。スタッフの行と広告費の行に同じ名前を入れると、請求内訳書を店舗ごとに分けて載せる(請求書は1枚のまま)。
-export type StatementExtra = { label: string; amountExTax: number; amountInclTax: number; calc?: string; store?: string; period?: string; section?: string };
+// category: "TRAVEL" = 交通費相当額(新幹線代など)。内訳書のまとめ・店舗別の表で「交通費相当額」に数える。省略=その他(経費)。
+export type StatementExtra = { label: string; amountExTax: number; amountInclTax: number; calc?: string; store?: string; period?: string; section?: string; category?: "TRAVEL" };
 
 
 export type StatementStaff = {
@@ -553,7 +554,16 @@ export async function buildInvoiceDraft(clientId: string, yearMonth: string, opt
   if (statementStaff.some((s) => s.days > 0)) {
     // 従来の固定項目
     for (const e of terms.monthlyExtras ?? []) {
-      clientExtras.push({ label: e.label, amountExTax: e.amountExTax, amountInclTax: addTax(e.amountExTax).amountIncl, calc: e.calc });
+      if ((e.fromMonth && yearMonth < e.fromMonth) || (e.toMonth && yearMonth > e.toMonth)) continue;
+      clientExtras.push({
+        label: e.label,
+        amountExTax: e.amountExTax,
+        amountInclTax: addTax(e.amountExTax).amountIncl,
+        calc: e.calc,
+        ...(e.category ? { category: e.category } : {}),
+        // 区分(例: 共通)は、店舗別の内訳書のときだけ使う(店舗に属さない欄として出す)。
+        ...(e.section?.trim() && terms.statementByStore ? { section: e.section.trim() } : {}),
+      });
     }
 
     // K.J EVENT からの広告費取得

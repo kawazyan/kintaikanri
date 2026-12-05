@@ -24,7 +24,10 @@ export type ShiftBillingRule = {
 export type BillingTerms = {
   travelByStore?: TravelByStore[];
   // 稼働が1日でもあれば毎月加算する固定項目(税抜)。例: 新幹線代。
-  monthlyExtras?: { label: string; amountExTax: number; calc: string }[];
+  // section: 店舗別の内訳書(statementByStore)のときに載せる区分(例: 共通)。店舗に属さない欄として出す。省略=「その他」。
+  // category: "TRAVEL" なら交通費相当額として数える(内訳書のまとめ・店舗別の表)。
+  // fromMonth/toMonth: 載せる期間(YYYY-MM)。省略=期間の制限なし。
+  monthlyExtras?: { label: string; amountExTax: number; calc: string; section?: string; category?: "TRAVEL"; fromMonth?: string; toMonth?: string }[];
   shiftBilling?: ShiftBillingRule[];
   // 請求内訳書のキャリア欄に固定で出す表記(例: ["au", "UQ"])。指定がなければシフトのキャリアから拾う。
   carriers?: string[];
