@@ -259,6 +259,9 @@ async function staffFromRule(ctx: RuleCtx, rule: ShiftBillingRule, manual?: Manu
     };
   }
 
+  // 交通費を取引先に請求しない契約(本人への交通費はK.J負担で別に払う)。
+  if (rule.noTravelBilling) travel = { mode: "NONE", amountExTax: 0, amountInclTax: 0 };
+
   const uni: (n: string) => string = manual
     ? ((p) => () => p)(terms.shopSuffix ? withShopSuffix(manual.storeName) : manual.storeName)
     : ((m) => (n: string) => (terms.shopSuffix ? withShopSuffix(m.get(n) ?? n) : (m.get(n) ?? n)))(unifyStoreNames(done.map((s) => s.storeName)));

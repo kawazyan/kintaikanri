@@ -17,6 +17,9 @@ export type ShiftBillingRule = {
   flatTravelExTax?: number; // 月額一律の交通費(税抜)
   travelByStore?: TravelByStore[]; // 店舗ごとの1日あたり交通費(税抜・往復)。なければ取引先共通のものを使う
   note?: string; // 計算方法に足す一言(例: 16稼働)
+  // true なら、このスタッフの交通費を取引先に請求しない(店舗別・1日あたりの交通費・新幹線代などすべて)。
+  // スタッフ本人への交通費(Staff.dailyTravelInclTax)は、請求とは別に従来どおり支払いへ加算される(K.J負担)。例: Faiceの鮱名(2026年11月〜)
+  noTravelBilling?: boolean;
   // 月ごとに交通費へ加算する固定額(税抜)。例: 新幹線代。稼働が1日でもある月だけ、このスタッフの交通費に足す。
   extraTravel?: { label: string; amountExTax: number; calc: string }[];
 };
