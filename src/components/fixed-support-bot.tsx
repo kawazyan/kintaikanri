@@ -158,7 +158,7 @@ const THEMES = {
 } as const;
 
 // スタッフ画面のBOTの色(dark=今の黒×赤 / light=明るい画面)。取引先向けはいつも light。
-const STAFF_THEME: keyof typeof THEMES = "dark";
+const STAFF_THEME: keyof typeof THEMES = "light";
 
 function BotAvatar({ className }: { className: string }) {
   return (
