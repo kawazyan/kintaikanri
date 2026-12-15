@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { Bot, ChevronLeft, ChevronRight, FolderOpen, MessageCircle, Send, X } from "lucide-react";
+import { ArrowLeft, ChevronRight, Folder, MessageCircle, Search, Send, X } from "lucide-react";
 import { usePathname } from "next/navigation";
 
 type Audience = "staff" | "client";
@@ -13,11 +13,11 @@ type Item = {
   category: string;
 };
 
-type ChatMessage = {
-  id: number;
-  from: "bot" | "user";
-  text: string;
-};
+// 会話の履歴。menu はその時点のカテゴリ階層を案内したBOTの吹き出し。
+type ChatMessage =
+  | { id: number; from: "user"; text: string }
+  | { id: number; from: "bot"; text: string }
+  | { id: number; from: "menu"; path: string[] };
 
 // スタッフ向け/取引先向けのFAQ本体は 管理画面 → BOT管理 → FAQ管理 で
 // 編集する(prisma の BotFaq テーブル)。ここではDBから受け取った内容を
@@ -111,38 +111,92 @@ function findAnswer(input: string, items: Item[], audience: Audience) {
     : "この内容はまだBOTに登録されていません。個別のご依頼・契約条件に関する内容は、K.J担当者へお問い合わせください。";
 }
 
-// ---- LINEのトーク画面風の部品 ----
-// 選んだカテゴリは「自分の発言(緑)」、案内・FAQ一覧・回答は「BOTの発言(白)」として並べる。
-function Avatar() {
+// 色の組み合わせ。dark=スタッフ画面（今の黒×赤）、light=明るいチャット画面。
+const THEMES = {
+  dark: {
+    panel: "border-white/15 bg-[#08111a] text-white",
+    header: "border-b border-white/10 bg-[linear-gradient(135deg,#14283a,#090f16)] text-white",
+    area: "bg-[#0b141e]",
+    avatar: "border-white/15 bg-[#1d2c3b] text-[#ffe4d8]",
+    botBubble: "bg-[#1e2a36] text-slate-100",
+    userBubble: "bg-[#c8372d] text-white",
+    card: "border-white/10 bg-[#141f2b]",
+    cardHead: "border-white/10 text-slate-300",
+    row: "border-white/10 text-slate-100 active:bg-white/[.06]",
+    count: "bg-white/[.10] text-slate-300",
+    q: "bg-[#e6392f] text-white",
+    link: "text-sky-300 underline underline-offset-2",
+    folder: "text-sky-300",
+    group: "text-amber-300",
+    chip: "border-white/25 bg-[#1e2a36] text-white",
+    form: "border-white/10 bg-[#050b11]",
+    inputWrap: "border-white/15 bg-white/[.07]",
+    input: "text-white placeholder:text-slate-400",
+    send: "bg-[#e6392f] text-white",
+    fab: "border-[#e88a6b]/40 bg-[linear-gradient(145deg,#5b1c17,#230b0b)] text-[#ffe4d8] shadow-[0_0_24px_rgba(220,80,70,.22)]",
+  },
+  light: {
+    panel: "border-slate-200 bg-white text-slate-900",
+    header: "border-b border-slate-200 bg-[#14283b] text-white",
+    area: "bg-[#dfe7f0]",
+    avatar: "border-white bg-[#14283b] text-white",
+    botBubble: "bg-white text-slate-800",
+    userBubble: "bg-[#a6e48a] text-slate-900",
+    card: "border-slate-200 bg-white",
+    cardHead: "border-slate-200 text-slate-500",
+    row: "border-slate-200 text-slate-800 active:bg-slate-100",
+    count: "bg-slate-100 text-slate-600",
+    q: "bg-[#14283b] text-white",
+    link: "text-[#0b5cad] underline underline-offset-2",
+    folder: "text-[#14283b]",
+    group: "text-amber-700",
+    chip: "border-slate-300 bg-white text-[#14283b]",
+    form: "border-slate-200 bg-white",
+    inputWrap: "border-slate-300 bg-slate-50",
+    input: "text-slate-900 placeholder:text-slate-500",
+    send: "bg-[#14283b] text-white",
+    fab: "border-slate-200 bg-[#14283b] text-white",
+  },
+} as const;
+
+// スタッフ画面のBOTの色(dark=今の黒×赤 / light=明るい画面)。取引先向けはいつも light。
+const STAFF_THEME: keyof typeof THEMES = "light";
+
+// 回答の中の URL をタップで開けるリンクにする(文章はそのまま)。
+// 全角の括弧・句読点・空白は URL に含めない。
+const URL_PATTERN = /https?:\/\/[^\s\u3000-\u303f\uff01-\uff0f\uff1a-\uff20「」『』（）]+/g;
+
+function linkify(text: string, linkClass: string): ReactNode[] {
+  const parts: ReactNode[] = [];
+  let last = 0;
+  for (const match of text.matchAll(URL_PATTERN)) {
+    const start = match.index ?? 0;
+    if (start > last) parts.push(text.slice(last, start));
+    parts.push(
+      <a key={start} href={match[0]} target="_blank" rel="noopener noreferrer" className={linkClass}>
+        {match[0]}
+      </a>
+    );
+    last = start + match[0].length;
+  }
+  if (last < text.length) parts.push(text.slice(last));
+  return parts;
+}
+
+function BotAvatar({ className }: { className: string }) {
   return (
-    <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-[#14283b] shadow-sm ring-1 ring-black/5">
-      <Bot size={19} />
+    <div className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border ${className}`}>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 4v3" />
+        <circle cx="12" cy="3" r="1" fill="currentColor" stroke="none" />
+        <rect x="4" y="7" width="16" height="13" rx="4" />
+        <circle cx="9" cy="13" r="1" fill="currentColor" stroke="none" />
+        <circle cx="15" cy="13" r="1" fill="currentColor" stroke="none" />
+        <path d="M10 17h4" />
+      </svg>
     </div>
   );
 }
-
-function BotRow({ children, first = true, wide = false }: { children: ReactNode; first?: boolean; wide?: boolean }) {
-  return (
-    <div className="flex items-start gap-2">
-      {first ? <Avatar /> : <div className="w-9 shrink-0" />}
-      <div className={`min-w-0 ${wide ? "flex-1" : "max-w-[82%]"}`}>{children}</div>
-    </div>
-  );
-}
-
-function UserBubble({ text }: { text: string }) {
-  return (
-    <div className="flex justify-end">
-      <div className="max-w-[78%] rounded-[18px] bg-[#86e16b] px-3.5 py-2.5 text-[14.5px] leading-relaxed text-[#111] shadow-sm">
-        {text}
-      </div>
-    </div>
-  );
-}
-
-const botBubble = "relative rounded-[18px] bg-white px-3.5 py-2.5 text-[14.5px] leading-relaxed text-[#111] shadow-sm";
-const chip =
-  "shrink-0 rounded-full border border-white/70 bg-white/85 px-3.5 py-1.5 text-xs font-bold text-[#2b3a55] shadow-sm transition active:scale-95";
 
 export function FixedSupportBot({ faqs }: { faqs: BotFaqData[] }) {
   const pathname = usePathname();
@@ -153,7 +207,11 @@ export function FixedSupportBot({ faqs }: { faqs: BotFaqData[] }) {
   // 選択中のカテゴリ階層。FAQのカテゴリは「販売サポート / auについて / 料金プラン」の
   // ように " / " 区切りで階層を表しているため、上位から順に辿れるようにする。
   const [path, setPath] = useState<string[]>([]);
+  // 最後に回答を表示したところなら true(一覧ではなく「戻る」ボタンだけを出す)。
+  const [answered, setAnswered] = useState(false);
   const nextId = useRef(0);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const anchorRef = useRef<HTMLDivElement>(null);
 
   const items = useMemo(
     () =>
@@ -219,164 +277,199 @@ export function FixedSupportBot({ faqs }: { faqs: BotFaqData[] }) {
       .filter((group) => group.topics.length > 0);
   }, [currentCategory, topicsInCategory]);
 
-  // LINEのように、最新のやり取り(選択肢カードや回答)の頭が見える位置まで自動でスクロールする。
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const focusRef = useRef<HTMLDivElement>(null);
-  const pathKey = currentPath.join("/");
+  // 新しい吹き出しが増えたら、最後に押した内容(自分の吹き出し)が上に来るようにスクロールする。
+  // 長い一覧や回答の先頭が見えるよう、いちばん下ではなく先頭にそろえる。
   useEffect(() => {
-    const box = scrollRef.current;
-    const el = focusRef.current;
-    if (box && el) box.scrollTop = Math.max(0, el.offsetTop - 12);
-  }, [open, pathKey, messages.length]);
+    if (!open) return;
+    anchorRef.current?.scrollIntoView({ block: "start" });
+  }, [messages.length, open]);
 
   if (!audience) return null;
+  const t = THEMES[audience === "client" ? "light" : STAFF_THEME];
+
+  const push = (...entries: Array<Omit<ChatMessage, "id"> & Record<string, unknown>>) =>
+    setMessages((current) => [
+      ...current,
+      ...entries.map((entry) => ({ ...entry, id: nextId.current++ }) as ChatMessage),
+    ]);
 
   const ask = (text: string) => {
     const trimmed = text.trim();
     if (!trimmed) return;
-    const userId = nextId.current++;
-    const botId = nextId.current++;
-    setMessages((current) => [
-      ...current,
-      { id: userId, from: "user", text: trimmed },
-      { id: botId, from: "bot", text: findAnswer(trimmed, items, audience) },
-    ]);
+    push({ from: "user", text: trimmed }, { from: "bot", text: findAnswer(trimmed, items, audience) });
+    setAnswered(true);
     setInput("");
   };
 
-  // 回答画面から一段階だけ戻る(選んでいたカテゴリのトピック一覧へ)。
-  const goBack = () => setMessages([]);
-  // トピック一覧からさらに一段階戻って、カテゴリ選択からやり直す。
-  const goUp = () => setPath(currentPath.slice(0, -1));
+  const choose = (name: string) => {
+    const next = [...currentPath, name];
+    push({ from: "user", text: name }, { from: "menu", path: next });
+    setPath(next);
+    setAnswered(false);
+  };
+
+  // 回答のあと、選んでいたカテゴリのトピック一覧へ戻る。
+  const goBack = (label: string) => {
+    push({ from: "user", text: label }, { from: "menu", path: currentPath });
+    setAnswered(false);
+  };
+  // トピック一覧からさらに一段階戻る。
+  const goUp = (label: string) => {
+    const next = currentPath.slice(0, -1);
+    push({ from: "user", text: label }, { from: "menu", path: next });
+    setPath(next);
+  };
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     ask(input);
   };
 
+  const lastUserIndex = messages.map((m) => m.from).lastIndexOf("user");
+  const menuText = (p: string[]) => (p.length > 0 ? p.join(" › ") : intro);
+
+  const bubbleBase = "max-w-[80%] whitespace-pre-line break-words [overflow-wrap:anywhere] rounded-[20px] px-4 py-2.5 text-[15px] font-bold leading-7";
+
+  // 同じBOTの続きの吹き出しはアイコンを出さない(チャットアプリと同じ見え方)。
+  const botRow = (key: string | number, children: ReactNode, avatar = true) => (
+    <div key={key} className="flex items-start gap-2">
+      {avatar ? <BotAvatar className={t.avatar} /> : <div className="w-9 shrink-0" />}
+      <div className="min-w-0 flex-1">{children}</div>
+    </div>
+  );
+
+  const backLabel = answered
+    ? currentPath.length > 0 ? "トピック一覧へ戻る" : "カテゴリ一覧へ戻る"
+    : currentPath.length > 1 ? "ひとつ前へ戻る" : "カテゴリ一覧へ戻る";
+
+  const backChip = (
+    <div className="flex flex-wrap gap-2 pl-11">
+      <button
+        type="button"
+        onClick={() => (answered ? goBack(backLabel) : goUp(backLabel))}
+        className={`flex h-10 items-center gap-1.5 rounded-full border px-4 text-[14px] font-black transition active:scale-[.97] ${t.chip}`}
+      >
+        <ArrowLeft size={16} />
+        {backLabel}
+      </button>
+    </div>
+  );
+
   return (
     <>
       {open && (
-        <div className={`fixed ${audience === "staff" ? "bottom-[94px]" : "bottom-20"} left-3 right-3 z-[80] flex max-h-[80dvh] flex-col overflow-hidden rounded-[22px] bg-[#8cabd9] text-[#111] shadow-[0_24px_70px_rgba(0,0,0,.35)] sm:left-auto sm:w-[400px]`}>
-          {/* ヘッダー(トーク画面の上部) */}
-          <div className="flex items-center gap-1 bg-[#8cabd9] px-2 py-2.5 text-[#1b2433]">
-            <button
-              type="button"
-              onClick={messages.length > 0 ? goBack : currentPath.length > 0 ? goUp : () => setOpen(false)}
-              className="grid h-9 w-9 place-items-center rounded-full active:bg-black/5"
-              aria-label="戻る"
-            >
-              <ChevronLeft size={24} />
-            </button>
-            <div className="min-w-0 flex-1 truncate text-[16px] font-black">{title}</div>
+        <div
+          className={`fixed z-[80] flex h-[74dvh] flex-col overflow-hidden rounded-[24px] border shadow-[0_24px_70px_rgba(0,0,0,.35)] right-3 left-3 sm:left-auto sm:w-[390px] ${
+            audience === "staff" ? "bottom-[94px]" : "bottom-20"
+          } ${t.panel}`}
+        >
+          <div className={`flex shrink-0 items-center gap-3 px-4 py-3 ${t.header}`}>
+            <div className="grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-white/10">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 4v3" />
+                <circle cx="12" cy="3" r="1" fill="currentColor" stroke="none" />
+                <rect x="4" y="7" width="16" height="13" rx="4" />
+                <circle cx="9" cy="13" r="1" fill="currentColor" stroke="none" />
+                <circle cx="15" cy="13" r="1" fill="currentColor" stroke="none" />
+                <path d="M10 17h4" />
+              </svg>
+            </div>
+            <div className="min-w-0 flex-1 text-[17px] font-black">{title}</div>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="grid h-9 w-9 place-items-center rounded-full active:bg-black/5"
+              className="grid h-11 w-11 place-items-center rounded-full border border-white/15 bg-black/10"
               aria-label="チャットを閉じる"
             >
-              <X size={21} />
+              <X size={20} />
             </button>
           </div>
 
-          <div ref={scrollRef} className="relative flex-1 space-y-3 overflow-y-auto px-3 pb-4 pt-2">
-            <BotRow>
-              <div className={botBubble}>{intro}</div>
-            </BotRow>
+          <div ref={scrollRef} className={`min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-4 ${t.area}`}>
+            {botRow("intro", <div className={`${bubbleBase} inline-block rounded-tl-md ${t.botBubble}`}>{intro}</div>)}
 
-            {currentPath.map((seg, i) => (
-              <UserBubble key={i} text={seg} />
-            ))}
-
-            {messages.length === 0 ? (
-              <div ref={focusRef} className="space-y-3">
-                <BotRow wide>
-                  <div className="overflow-hidden rounded-[18px] bg-white shadow-sm">
-                    <div className="border-b border-black/[.06] px-3.5 py-2.5 text-[13px] font-bold text-[#555]">
-                      {currentCategory ? `「${currentPath[currentPath.length - 1]}」から選んでください` : "カテゴリを選んでください"}
-                    </div>
-                    {childCategories.map(({ name, count }) => (
-                      <button
-                        type="button"
-                        key={name}
-                        onClick={() => setPath([...currentPath, name])}
-                        className="flex w-full items-center gap-2.5 border-b border-black/[.06] px-3.5 py-3 text-left last:border-b-0 active:bg-black/[.03]"
-                      >
-                        <FolderOpen size={17} className="shrink-0 text-[#3d6fb6]" />
-                        <span className="flex-1 text-[14px] font-bold text-[#1f2937]">{name}</span>
-                        <span className="text-[11px] text-[#999]">{count}件</span>
-                        <ChevronRight size={15} className="text-[#bbb]" />
-                      </button>
-                    ))}
-                    {topicGroups.map((group) => (
-                      <div key={group.heading || currentCategory}>
-                        {group.heading && (
-                          <div className="bg-[#f4f6f9] px-3.5 py-1.5 text-[11px] font-black text-[#6b7a90]">{group.heading}</div>
-                        )}
-                        {group.topics.map((item) => (
-                          <button
-                            type="button"
-                            key={item.id}
-                            onClick={() => ask(item.title)}
-                            className="flex w-full items-center gap-2.5 border-b border-black/[.06] px-3.5 py-3 text-left active:bg-black/[.03]"
-                          >
-                            <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#e8f0fb] text-[10px] font-black text-[#3d6fb6]">Q</span>
-                            <span className="flex-1 text-[14px] font-medium text-[#1f2937]">{item.title}</span>
-                            <ChevronRight size={15} className="text-[#bbb]" />
-                          </button>
-                        ))}
-                      </div>
-                    ))}
+            {messages.map((message, index) => {
+              const anchor = index === lastUserIndex ? anchorRef : undefined;
+              if (message.from === "user") {
+                return (
+                  <div key={message.id} ref={anchor} className="flex scroll-mt-3 justify-end">
+                    <div className={`${bubbleBase} rounded-tr-md font-black ${t.userBubble}`}>{message.text}</div>
                   </div>
-                </BotRow>
-                {currentCategory !== null && (
-                  <div className="flex gap-2 pl-11">
-                    <button type="button" onClick={goUp} className={chip}>
-                      ← {currentPath.length > 1 ? "ひとつ前へ" : "最初のカテゴリへ"}
-                    </button>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <>
-                {messages.map((message, idx) =>
-                  message.from === "user" ? (
-                    <UserBubble key={message.id} text={message.text} />
-                  ) : (
-                    <div key={message.id} ref={idx === messages.length - 1 ? focusRef : undefined}>
-                    <BotRow first={messages[idx - 1]?.from !== "bot"}>
-                      <div className={`${botBubble} space-y-2.5`}>
-                        {message.text.split(/\n\s*\n/).map((para, i) => (
-                          <p key={i} className="whitespace-pre-line [overflow-wrap:anywhere]">{para}</p>
-                        ))}
-                      </div>
-                    </BotRow>
-                    </div>
-                  )
-                )}
-                <div className="flex gap-2 pl-11">
-                  <button type="button" onClick={goBack} className={chip}>
-                    ← 質問の一覧へ戻る
-                  </button>
+                );
+              }
+              const text = message.from === "menu" ? menuText(message.path) : message.text;
+              return botRow(
+                message.id,
+                <div className={`${bubbleBase} inline-block rounded-tl-md ${t.botBubble}`}>
+                  {message.from === "bot" ? linkify(text, t.link) : text}
                 </div>
-              </>
-            )}
+              );
+            })}
+
+            {!answered && currentPath.length > 0 && backChip}
+
+            {/* いま選べる項目。BOTの吹き出しにつながるカードとして出す。 */}
+            {!answered && (childCategories.length > 0 || topicGroups.some((g) => g.topics.length > 0)) &&
+              botRow(
+                "choices",
+                <div className={`overflow-hidden rounded-[18px] border ${t.card}`}>
+                  {childCategories.map(({ name, count }) => (
+                    <button
+                      type="button"
+                      key={name}
+                      onClick={() => choose(name)}
+                      className={`flex min-h-[54px] w-full items-center gap-2.5 border-b px-3.5 py-3 text-left text-[15px] font-black last:border-b-0 ${t.row}`}
+                    >
+                      <Folder size={18} className={`shrink-0 ${t.folder}`} />
+                      <span className="flex-1">{name}</span>
+                      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[12px] font-black ${t.count}`}>{count}件</span>
+                      <ChevronRight size={18} className="shrink-0 opacity-60" />
+                    </button>
+                  ))}
+                  {topicGroups.map((group) => (
+                    <div key={group.heading || currentCategory}>
+                      {group.heading && (
+                        <div className={`border-b px-3.5 pb-1.5 pt-3 text-[13px] font-black tracking-wide ${t.cardHead} ${t.group}`}>
+                          {group.heading}
+                        </div>
+                      )}
+                      {group.topics.map((item) => (
+                        <button
+                          type="button"
+                          key={item.id}
+                          onClick={() => ask(item.title)}
+                          className={`flex min-h-[52px] w-full items-center gap-2.5 border-b px-3.5 py-3 text-left text-[15px] font-bold leading-6 ${t.row}`}
+                        >
+                          <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] font-black ${t.q}`}>Q</span>
+                          <span className="flex-1">{item.title}</span>
+                          <ChevronRight size={18} className="shrink-0 opacity-60" />
+                        </button>
+                      ))}
+                    </div>
+                  ))}
+                </div>,
+                false
+              )}
+
+            {answered && backChip}
           </div>
 
-          {/* 入力欄(トーク画面の下部) */}
-          <form onSubmit={onSubmit} className="flex items-center gap-2 bg-white px-3 py-2.5">
-            <input
-              value={input}
-              onChange={(event) => setInput(event.target.value)}
-              placeholder="キーワードで質問"
-              className="h-10 min-w-0 flex-1 rounded-full border-0 bg-[#f1f2f4] px-4 text-[14px] text-[#111] outline-none placeholder:text-[#9aa1ab]"
-            />
+          <form onSubmit={onSubmit} className={`flex shrink-0 items-center gap-2 border-t p-3 ${t.form}`}>
+            <div className={`flex min-w-0 flex-1 items-center gap-2 rounded-full border px-4 ${t.inputWrap}`}>
+              <Search size={17} className="shrink-0 opacity-60" />
+              <input
+                value={input}
+                onChange={(event) => setInput(event.target.value)}
+                placeholder="キーワードで質問"
+                className={`h-12 min-w-0 flex-1 border-0 bg-transparent text-[16px] font-bold outline-none ${t.input}`}
+              />
+            </div>
             <button
               type="submit"
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#86e16b] text-[#14361a]"
+              className={`grid h-12 w-12 shrink-0 place-items-center rounded-full ${t.send}`}
               aria-label="質問を送信"
             >
-              <Send size={18} />
+              <Send size={19} />
             </button>
           </form>
         </div>
@@ -386,10 +479,8 @@ export function FixedSupportBot({ faqs }: { faqs: BotFaqData[] }) {
         type="button"
         onClick={() => setOpen((value) => !value)}
         className={`fixed right-4 z-[79] grid h-14 w-14 place-items-center rounded-full border shadow-[0_10px_28px_rgba(0,0,0,.30)] transition active:scale-95 ${
-          audience === "staff"
-            ? "bottom-[88px] border-[#e88a6b]/40 bg-[linear-gradient(145deg,#5b1c17,#230b0b)] text-[#ffe4d8] shadow-[0_0_24px_rgba(220,80,70,.22)]"
-            : "bottom-4 border-slate-200 bg-[#14283b] text-white"
-        }`}
+          open ? "invisible" : ""
+        } ${audience === "staff" ? "bottom-[88px]" : "bottom-4"} ${t.fab}`}
         aria-label="サポートBOTを開く"
       >
         {open ? <X size={24} /> : <MessageCircle size={25} />}
