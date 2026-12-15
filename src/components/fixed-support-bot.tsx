@@ -125,6 +125,7 @@ const THEMES = {
     row: "border-white/10 text-slate-100 active:bg-white/[.06]",
     count: "bg-white/[.10] text-slate-300",
     q: "bg-[#e6392f] text-white",
+    link: "text-sky-300 underline underline-offset-2",
     folder: "text-sky-300",
     group: "text-amber-300",
     chip: "border-white/25 bg-[#1e2a36] text-white",
@@ -146,6 +147,7 @@ const THEMES = {
     row: "border-slate-200 text-slate-800 active:bg-slate-100",
     count: "bg-slate-100 text-slate-600",
     q: "bg-[#14283b] text-white",
+    link: "text-[#0b5cad] underline underline-offset-2",
     folder: "text-[#14283b]",
     group: "text-amber-700",
     chip: "border-slate-300 bg-white text-[#14283b]",
@@ -159,6 +161,27 @@ const THEMES = {
 
 // スタッフ画面のBOTの色(dark=今の黒×赤 / light=明るい画面)。取引先向けはいつも light。
 const STAFF_THEME: keyof typeof THEMES = "light";
+
+// 回答の中の URL をタップで開けるリンクにする(文章はそのまま)。
+// 全角の括弧・句読点・空白は URL に含めない。
+const URL_PATTERN = /https?:\/\/[^\s\u3000-\u303f\uff01-\uff0f\uff1a-\uff20「」『』（）]+/g;
+
+function linkify(text: string, linkClass: string): ReactNode[] {
+  const parts: ReactNode[] = [];
+  let last = 0;
+  for (const match of text.matchAll(URL_PATTERN)) {
+    const start = match.index ?? 0;
+    if (start > last) parts.push(text.slice(last, start));
+    parts.push(
+      <a key={start} href={match[0]} target="_blank" rel="noopener noreferrer" className={linkClass}>
+        {match[0]}
+      </a>
+    );
+    last = start + match[0].length;
+  }
+  if (last < text.length) parts.push(text.slice(last));
+  return parts;
+}
 
 function BotAvatar({ className }: { className: string }) {
   return (
@@ -377,7 +400,9 @@ export function FixedSupportBot({ faqs }: { faqs: BotFaqData[] }) {
               const text = message.from === "menu" ? menuText(message.path) : message.text;
               return botRow(
                 message.id,
-                <div className={`${bubbleBase} inline-block rounded-tl-md ${t.botBubble}`}>{text}</div>
+                <div className={`${bubbleBase} inline-block rounded-tl-md ${t.botBubble}`}>
+                  {message.from === "bot" ? linkify(text, t.link) : text}
+                </div>
               );
             })}
 
