@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ChevronRight, Folder, MessageCircle, Search, Send, X } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Folder, MessageCircle, Send, X } from "lucide-react";
 import { usePathname } from "next/navigation";
 
 type Audience = "staff" | "client";
@@ -135,26 +135,27 @@ const THEMES = {
     send: "bg-[#e6392f] text-white",
     fab: "border-[#e88a6b]/40 bg-[linear-gradient(145deg,#5b1c17,#230b0b)] text-[#ffe4d8] shadow-[0_0_24px_rgba(220,80,70,.22)]",
   },
+  // LINEのトーク画面風(青灰色の背景・BOTは白い吹き出し・自分は緑の吹き出し)。
   light: {
-    panel: "border-slate-200 bg-white text-slate-900",
-    header: "border-b border-slate-200 bg-[#14283b] text-white",
-    area: "bg-[#dfe7f0]",
-    avatar: "border-white bg-[#14283b] text-white",
-    botBubble: "bg-white text-slate-800",
-    userBubble: "bg-[#a6e48a] text-slate-900",
-    card: "border-slate-200 bg-white",
-    cardHead: "border-slate-200 text-slate-500",
-    row: "border-slate-200 text-slate-800 active:bg-slate-100",
-    count: "bg-slate-100 text-slate-600",
-    q: "bg-[#14283b] text-white",
+    panel: "border-white/40 bg-[#8cabd9] text-[#111]",
+    header: "bg-[#8cabd9] text-[#1b2433]",
+    area: "bg-[#8cabd9]",
+    avatar: "border-white bg-white text-[#14283b] shadow-sm",
+    botBubble: "bg-white text-[#111] shadow-sm",
+    userBubble: "bg-[#86e16b] text-[#111] shadow-sm",
+    card: "border-transparent bg-white shadow-sm",
+    cardHead: "border-black/[.06] text-[#555]",
+    row: "border-black/[.06] text-[#1f2937] active:bg-black/[.03]",
+    count: "text-[#999]",
+    q: "bg-[#e8f0fb] text-[#3d6fb6]",
     link: "text-[#0b5cad] underline underline-offset-2",
-    folder: "text-[#14283b]",
-    group: "text-amber-700",
-    chip: "border-slate-300 bg-white text-[#14283b]",
-    form: "border-slate-200 bg-white",
-    inputWrap: "border-slate-300 bg-slate-50",
-    input: "text-slate-900 placeholder:text-slate-500",
-    send: "bg-[#14283b] text-white",
+    folder: "text-[#3d6fb6]",
+    group: "bg-[#f4f6f9] text-[#6b7a90]",
+    chip: "border-white/70 bg-white/85 text-[#2b3a55] shadow-sm",
+    form: "border-transparent bg-white",
+    inputWrap: "border-transparent bg-[#f1f2f4]",
+    input: "text-[#111] placeholder:text-[#9aa1ab]",
+    send: "bg-[#86e16b] text-[#14361a]",
     fab: "border-slate-200 bg-[#14283b] text-white",
   },
 } as const;
@@ -326,9 +327,9 @@ export function FixedSupportBot({ faqs }: { faqs: BotFaqData[] }) {
   };
 
   const lastUserIndex = messages.map((m) => m.from).lastIndexOf("user");
-  const menuText = (p: string[]) => (p.length > 0 ? p.join(" › ") : intro);
+  const menuText = (p: string[]) => (p.length > 0 ? `「${p[p.length - 1]}」から選んでください` : intro);
 
-  const bubbleBase = "max-w-[80%] whitespace-pre-line break-words [overflow-wrap:anywhere] rounded-[20px] px-4 py-2.5 text-[15px] font-bold leading-7";
+  const bubbleBase = "whitespace-pre-line break-words [overflow-wrap:anywhere] rounded-[18px] px-3.5 py-2.5 text-[15px] font-normal leading-relaxed";
 
   // 同じBOTの続きの吹き出しはアイコンを出さない(チャットアプリと同じ見え方)。
   const botRow = (key: string | number, children: ReactNode, avatar = true) => (
@@ -347,9 +348,9 @@ export function FixedSupportBot({ faqs }: { faqs: BotFaqData[] }) {
       <button
         type="button"
         onClick={() => (answered ? goBack(backLabel) : goUp(backLabel))}
-        className={`flex h-10 items-center gap-1.5 rounded-full border px-4 text-[14px] font-black transition active:scale-[.97] ${t.chip}`}
+        className={`flex h-9 items-center gap-1 rounded-full border px-3.5 text-[13px] font-bold transition active:scale-[.97] ${t.chip}`}
       >
-        <ArrowLeft size={16} />
+        <ArrowLeft size={14} />
         {backLabel}
       </button>
     </div>
@@ -359,49 +360,55 @@ export function FixedSupportBot({ faqs }: { faqs: BotFaqData[] }) {
     <>
       {open && (
         <div
-          className={`fixed z-[80] flex h-[74dvh] flex-col overflow-hidden rounded-[24px] border shadow-[0_24px_70px_rgba(0,0,0,.35)] right-3 left-3 sm:left-auto sm:w-[390px] ${
+          className={`fixed z-[80] flex h-[80dvh] flex-col overflow-hidden rounded-[24px] border shadow-[0_24px_70px_rgba(0,0,0,.35)] right-3 left-3 sm:left-auto sm:w-[390px] ${
             audience === "staff" ? "bottom-[94px]" : "bottom-20"
           } ${t.panel}`}
         >
-          <div className={`flex shrink-0 items-center gap-3 px-4 py-3 ${t.header}`}>
-            <div className="grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-white/10">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M12 4v3" />
-                <circle cx="12" cy="3" r="1" fill="currentColor" stroke="none" />
-                <rect x="4" y="7" width="16" height="13" rx="4" />
-                <circle cx="9" cy="13" r="1" fill="currentColor" stroke="none" />
-                <circle cx="15" cy="13" r="1" fill="currentColor" stroke="none" />
-                <path d="M10 17h4" />
-              </svg>
-            </div>
-            <div className="min-w-0 flex-1 text-[17px] font-black">{title}</div>
+          <div className={`flex shrink-0 items-center gap-1 px-2 py-2 ${t.header}`}>
+            <button
+              type="button"
+              onClick={() =>
+                answered ? goBack(backLabel) : currentPath.length > 0 ? goUp(backLabel) : setOpen(false)
+              }
+              className="grid h-11 w-11 place-items-center rounded-full active:bg-black/5"
+              aria-label="戻る"
+            >
+              <ChevronLeft size={24} />
+            </button>
+            <div className="min-w-0 flex-1 truncate text-[17px] font-black">{title}</div>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="grid h-11 w-11 place-items-center rounded-full border border-white/15 bg-black/10"
+              className="grid h-11 w-11 place-items-center rounded-full active:bg-black/5"
               aria-label="チャットを閉じる"
             >
-              <X size={20} />
+              <X size={21} />
             </button>
           </div>
 
           <div ref={scrollRef} className={`min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-4 ${t.area}`}>
-            {botRow("intro", <div className={`${bubbleBase} inline-block rounded-tl-md ${t.botBubble}`}>{intro}</div>)}
+            {botRow("intro", <div className={`${bubbleBase} inline-block max-w-[92%] ${t.botBubble}`}>{intro}</div>)}
 
             {messages.map((message, index) => {
               const anchor = index === lastUserIndex ? anchorRef : undefined;
               if (message.from === "user") {
                 return (
                   <div key={message.id} ref={anchor} className="flex scroll-mt-3 justify-end">
-                    <div className={`${bubbleBase} rounded-tr-md font-black ${t.userBubble}`}>{message.text}</div>
+                    <div className={`${bubbleBase} max-w-[78%] ${t.userBubble}`}>{message.text}</div>
                   </div>
                 );
               }
               const text = message.from === "menu" ? menuText(message.path) : message.text;
               return botRow(
                 message.id,
-                <div className={`${bubbleBase} inline-block rounded-tl-md ${t.botBubble}`}>
-                  {message.from === "bot" ? linkify(text, t.link) : text}
+                <div className={`${bubbleBase} inline-block max-w-[92%] ${t.botBubble}`}>
+                  {message.from === "bot"
+                    ? text.split(/\n\s*\n/).map((para, i) => (
+                        <p key={i} className={i > 0 ? "mt-2.5" : ""}>
+                          {linkify(para, t.link)}
+                        </p>
+                      ))
+                    : text}
                 </div>
               );
             })}
@@ -418,18 +425,18 @@ export function FixedSupportBot({ faqs }: { faqs: BotFaqData[] }) {
                       type="button"
                       key={name}
                       onClick={() => choose(name)}
-                      className={`flex min-h-[54px] w-full items-center gap-2.5 border-b px-3.5 py-3 text-left text-[15px] font-black last:border-b-0 ${t.row}`}
+                      className={`flex min-h-[52px] w-full items-center gap-2.5 border-b px-3.5 py-3 text-left text-[15px] font-bold last:border-b-0 ${t.row}`}
                     >
                       <Folder size={18} className={`shrink-0 ${t.folder}`} />
                       <span className="flex-1">{name}</span>
-                      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[12px] font-black ${t.count}`}>{count}件</span>
-                      <ChevronRight size={18} className="shrink-0 opacity-60" />
+                      <span className={`shrink-0 text-[12px] ${t.count}`}>{count}件</span>
+                      <ChevronRight size={16} className="shrink-0 opacity-40" />
                     </button>
                   ))}
                   {topicGroups.map((group) => (
                     <div key={group.heading || currentCategory}>
                       {group.heading && (
-                        <div className={`border-b px-3.5 pb-1.5 pt-3 text-[13px] font-black tracking-wide ${t.cardHead} ${t.group}`}>
+                        <div className={`border-b px-3.5 py-1.5 text-[12px] font-black tracking-wide ${t.cardHead} ${t.group}`}>
                           {group.heading}
                         </div>
                       )}
@@ -438,11 +445,11 @@ export function FixedSupportBot({ faqs }: { faqs: BotFaqData[] }) {
                           type="button"
                           key={item.id}
                           onClick={() => ask(item.title)}
-                          className={`flex min-h-[52px] w-full items-center gap-2.5 border-b px-3.5 py-3 text-left text-[15px] font-bold leading-6 ${t.row}`}
+                          className={`flex min-h-[52px] w-full items-center gap-2.5 border-b px-3.5 py-3 text-left text-[15px] font-medium leading-6 ${t.row}`}
                         >
-                          <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] font-black ${t.q}`}>Q</span>
+                          <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-black ${t.q}`}>Q</span>
                           <span className="flex-1">{item.title}</span>
-                          <ChevronRight size={18} className="shrink-0 opacity-60" />
+                          <ChevronRight size={16} className="shrink-0 opacity-40" />
                         </button>
                       ))}
                     </div>
@@ -454,19 +461,18 @@ export function FixedSupportBot({ faqs }: { faqs: BotFaqData[] }) {
             {answered && backChip}
           </div>
 
-          <form onSubmit={onSubmit} className={`flex shrink-0 items-center gap-2 border-t p-3 ${t.form}`}>
-            <div className={`flex min-w-0 flex-1 items-center gap-2 rounded-full border px-4 ${t.inputWrap}`}>
-              <Search size={17} className="shrink-0 opacity-60" />
+          <form onSubmit={onSubmit} className={`flex shrink-0 items-center gap-2 border-t px-3 py-2.5 ${t.form}`}>
+            <div className={`flex min-w-0 flex-1 items-center rounded-full border px-4 ${t.inputWrap}`}>
               <input
                 value={input}
                 onChange={(event) => setInput(event.target.value)}
                 placeholder="キーワードで質問"
-                className={`h-12 min-w-0 flex-1 border-0 bg-transparent text-[16px] font-bold outline-none ${t.input}`}
+                className={`h-11 min-w-0 flex-1 border-0 bg-transparent text-[16px] outline-none ${t.input}`}
               />
             </div>
             <button
               type="submit"
-              className={`grid h-12 w-12 shrink-0 place-items-center rounded-full ${t.send}`}
+              className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${t.send}`}
               aria-label="質問を送信"
             >
               <Send size={19} />
