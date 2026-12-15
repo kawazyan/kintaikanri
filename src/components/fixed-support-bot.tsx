@@ -294,10 +294,12 @@ export function FixedSupportBot({ faqs }: { faqs: BotFaqData[] }) {
       ...entries.map((entry) => ({ ...entry, id: nextId.current++ }) as ChatMessage),
     ]);
 
-  const ask = (text: string) => {
+  // 一覧で押した質問は、その質問の回答をそのまま出す(同じ題名の質問が別のキャリアにもあるため、
+  // 題名で検索すると別の回答が出てしまう)。入力欄からの質問はキーワードで探す。
+  const ask = (text: string, answer?: string) => {
     const trimmed = text.trim();
     if (!trimmed) return;
-    push({ from: "user", text: trimmed }, { from: "bot", text: findAnswer(trimmed, items, audience) });
+    push({ from: "user", text: trimmed }, { from: "bot", text: answer ?? findAnswer(trimmed, items, audience) });
     setAnswered(true);
     setInput("");
   };
@@ -444,7 +446,7 @@ export function FixedSupportBot({ faqs }: { faqs: BotFaqData[] }) {
                         <button
                           type="button"
                           key={item.id}
-                          onClick={() => ask(item.title)}
+                          onClick={() => ask(item.title, item.answer)}
                           className={`flex min-h-[52px] w-full items-center gap-2.5 border-b px-3.5 py-3 text-left text-[15px] font-medium leading-6 ${t.row}`}
                         >
                           <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-black ${t.q}`}>Q</span>
