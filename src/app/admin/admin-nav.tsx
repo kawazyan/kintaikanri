@@ -77,11 +77,11 @@ export function AdminNav() {
       <div className="kj-topbar">
         <div className="kj-topbar-inner">
           <div className="kj-brand">
-            <span className="kj-brand-mark">KJ</span>
+            <span className="kj-brand-mark">JX</span>
             <div><div className="kj-brand-name">JOYXSEED SYSTEM</div><div className="kj-brand-sub">勤怠管理システム</div></div>
           </div>
           <div className="kj-topbar-right">
-            <span className="kj-avatar" aria-hidden="true">KJ</span>
+            <span className="kj-avatar" aria-hidden="true">JX</span>
             <span className="kj-admin-label">管理者</span>
           </div>
         </div>

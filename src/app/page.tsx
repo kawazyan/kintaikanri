@@ -37,7 +37,7 @@ export default async function Home() {
         </div>
 
         <footer className="pb-1 text-center text-[10px] font-medium tracking-[0.08em] text-[#b2aaa4]">
-          K.J GROUP · ATTENDANCE SYSTEM
+          JOYXSEED · ATTENDANCE SYSTEM
         </footer>
       </div>
     </main>
