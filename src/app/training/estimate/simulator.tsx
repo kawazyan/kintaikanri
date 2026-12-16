@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { BarChart3, X, ChevronDown, ChevronLeft, ClipboardPlus, Copy, CloudDownload, CloudUpload, FileText, Grip, HelpCircle, Link2, ListChecks, Pencil, RotateCcw, Smartphone, SquareDashed } from "lucide-react";
 import {
+  AU_CALL_OPTIONS,
   CALL_OPTIONS,
   CAMPAIGNS,
   CAMPAIGN_TABS,
@@ -513,7 +514,7 @@ export function EstimateSimulator() {
                   <button
                     key={p.id}
                     type="button"
-                    onClick={() => patch({ planId: p.id, planPriceManual: null, removedIncluded: [], discountIds: input.discountIds.filter((id) => discountsFor(p).some((d) => d.id === id)) })}
+                    onClick={() => patch({ planId: p.id, callOption: p.price[input.callOption] === undefined ? "オプション無し" : input.callOption, planPriceManual: null, removedIncluded: [], discountIds: input.discountIds.filter((id) => discountsFor(p).some((d) => d.id === id)) })}
                     className={`flex w-full items-center gap-2 rounded border px-2 py-2 text-left text-[12px] font-bold ${input.planId === p.id ? "border-emerald-500 bg-emerald-50" : "border-slate-300 bg-white"}`}
                   >
                     <span className={`h-4 w-4 shrink-0 rounded-full border-2 ${input.planId === p.id ? "border-emerald-600 bg-emerald-600 shadow-[inset_0_0_0_2px_#fff]" : "border-slate-400"}`} />
@@ -523,9 +524,9 @@ export function EstimateSimulator() {
               </div>
             </div>
             <div>
-              <p className="mb-1 text-[12px] font-black">通話オプション(au)</p>
+              <p className="mb-1 text-[12px] font-black">通話オプション({brandOfMode(slot.mode)})</p>
               <div className="space-y-1">
-                {CALL_OPTIONS.map((c) => (
+                {CALL_OPTIONS.filter((c) => (plan ? plan.price[c] !== undefined : AU_CALL_OPTIONS.includes(c as (typeof AU_CALL_OPTIONS)[number]))).map((c) => (
                   <button
                     key={c}
                     type="button"

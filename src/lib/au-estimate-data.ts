@@ -290,7 +290,9 @@ export type Plan = {
   src: Src;
 };
 
-export const CALL_OPTIONS = ["オプション無し", "通話定額ライト2", "通話定額2"] as const;
+/** 通話オプション名(au + UQ)。プランごとに選べるものは plan.price にキーがあるものだけ */
+export const CALL_OPTIONS = ["オプション無し", "通話定額ライト2", "通話定額2", "通話パック60", "通話放題ライト", "通話放題"] as const;
+export const AU_CALL_OPTIONS = ["オプション無し", "通話定額ライト2", "通話定額2"] as const;
 
 const MONEKATSU2_INCLUDED = [
   "Pontaパス(プランに含む)",
@@ -383,7 +385,8 @@ export const PLANS: Plan[] = [
     name: "UQ mobile トクトクプラン2",
     brand: "UQ",
     kind: "uq-tokutoku2",
-    price: { オプション無し: 4048, 通話定額ライト2: null, 通話定額2: null },
+    // 通話オプションの料金はUQ公式の料金表をまとめた記事(2026年10月時点)より: 通話パック60 660円 / 通話放題ライト 880円 / 通話放題 1,980円(トクトクプラン2)
+    price: { オプション無し: 4048, 通話パック60: 4048 + 660, 通話放題ライト: 4048 + 880, 通話放題: 4048 + 1980 },
     includedOptions: [],
     src: "official",
   },
@@ -392,7 +395,8 @@ export const PLANS: Plan[] = [
     name: "UQ mobile コミコミプランバリュー",
     brand: "UQ",
     kind: "uq-komikomi",
-    price: { オプション無し: 3828, 通話定額ライト2: null, 通話定額2: null },
+    // 1回10分以内の国内通話はプランに含む。通話放題は1,100円(同記事)
+    price: { オプション無し: 3828, 通話放題: 3828 + 1100 },
     includedOptions: ["Pontaパス(プランに含む)"], // 公式: Pontaパス付き(1回10分以内の国内通話無料も含む)
     src: "official",
   },

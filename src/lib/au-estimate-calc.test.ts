@@ -160,3 +160,11 @@ test("UQ トクトクプラン2: 公式の料金例(自宅 5GB超2,728/5GB以下
   assert.equal(calc(["uq-family"]), 3278);
   assert.equal(calc(["uq-family", "uq-5gb"]), 2178);
 });
+
+test("UQ 通話オプション: トクトクプラン2 +660/+880/+1,980、コミコミ 通話放題 +1,100", () => {
+  const u = (planId: string, callOption: string) => calcUsage({ ...newEstimateInput(), planId, callOption: callOption as never, discountIds: [], aupay: false }).planPrice;
+  assert.equal(u("uq-tokutoku2", "通話パック60"), 4708);
+  assert.equal(u("uq-tokutoku2", "通話放題ライト"), 4928);
+  assert.equal(u("uq-tokutoku2", "通話放題"), 6028);
+  assert.equal(u("uq-komikomi-value", "通話放題"), 4928);
+});
