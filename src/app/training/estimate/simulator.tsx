@@ -36,7 +36,14 @@ type Slot = { mode: string; input: EstimateInput };
 const campaignsFor = (mode: string, ids: string[]) => ids.filter((id) => !CAMPAIGNS.find((c) => c.id === id)?.onlyChange || isChangeMode(mode));
 
 function effInput(s: Slot): EstimateInput {
-  const base = { ...s.input, campaignIds: campaignsFor(s.mode, s.input.campaignIds) };
+  // 緑チェックを外した項目は、表示は残すが金額には入れない
+  const off = s.input.offIds;
+  const base = {
+    ...s.input,
+    campaignIds: campaignsFor(s.mode, s.input.campaignIds).filter((id) => !off.includes(`cp:${id}`)),
+    optionIds: s.input.optionIds.filter((id) => !off.includes(`opt:${id}`)),
+    removedIncluded: [...s.input.removedIncluded, ...off.filter((k) => k.startsWith("inc:")).map((k) => k.slice(4))],
+  };
   if (!isSupportedMode(s.mode)) return base;
   const d = findDevice(s.mode, s.input.deviceName);
   const own = isNewContractMode(s.mode) ? d?.finalNew : d?.finalChange;
@@ -78,6 +85,8 @@ export function EstimateSimulator() {
 
   const plan = PLANS.find((p) => p.id === input.planId);
   const device = result.device;
+
+  const toggleOff = (key: string) => patch({ offIds: input.offIds.includes(key) ? input.offIds.filter((k) => k !== key) : [...input.offIds, key] });
 
   const onDevice = (name: string) => {
     const d = findDevice(slot.mode, name);
@@ -314,18 +323,14 @@ export function EstimateSimulator() {
                   <GrayBtn onClick={() => setModal("options")}>オプション変更</GrayBtn>
                 </div>
                 <ul className="mt-2 min-h-[72px] divide-y divide-dotted divide-slate-300">
-                  {/* 外したプラン含むオプションは一覧から消える(戻すときはオプション変更でチェックを入れる) */}
+                  {/* 緑チェックを外すと表示は残って金額に入らない。オプション変更の中でチェックを外すと表示も消える */}
                   {(plan?.includedOptions ?? []).filter((n) => !input.removedIncluded.includes(n)).map((n) => (
-                    <OptionChip
-                      key={n}
-                      name={n}
-                      price="0円"
-                      onToggle={() => patch({ removedIncluded: [...input.removedIncluded, n] })}
-                    />
+                    <OptionChip key={n} name={n} on={!input.offIds.includes(`inc:${n}`)} price="0円" onToggle={() => toggleOff(`inc:${n}`)} />
                   ))}
-                  {OPTIONS.filter((o) => input.optionIds.includes(o.id) && !(plan?.includedOptions ?? []).includes(o.name)).map((o) => (
-                    <OptionChip key={o.id} name={o.name} price={o.kind === "once" ? `${yen(o.once ?? 0)}(1回)` : yen(o.monthly)} />
-                  ))}
+                  {OPTIONS.filter((o) => input.optionIds.includes(o.id) && !(plan?.includedOptions ?? []).includes(o.name)).map((o) => {
+                    const off = input.offIds.includes(`opt:${o.id}`);
+                    return <OptionChip key={o.id} name={o.name} on={!off} price={off ? "0円" : o.kind === "once" ? `${yen(o.once ?? 0)}(1回)` : yen(o.monthly)} onToggle={() => toggleOff(`opt:${o.id}`)} />;
+                  })}
                 </ul>
               </div>
 
@@ -429,9 +434,9 @@ export function EstimateSimulator() {
                 <GrayBtn onClick={() => setModal("campaign")}>追加/変更</GrayBtn>
               </div>
               <ul className="m-1.5 mt-0 flex-1 space-y-2.5 bg-[#f3f8e3] p-3">
-                {CAMPAIGNS.filter((c) => input.campaignIds.includes(c.id)).map((c) => (
-                  <li key={c.id} className="flex items-start gap-3 text-[18px] leading-tight">
-                    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded bg-[#0a9b5c] text-[18px] text-white">✓</span>
+                {CAMPAIGNS.filter((c) => campaignsFor(slot.mode, input.campaignIds).includes(c.id)).map((c) => (
+                  <li key={c.id} className={`flex items-start gap-3 text-[18px] leading-tight ${input.offIds.includes(`cp:${c.id}`) ? "text-slate-400" : ""}`}>
+                    <button type="button" onClick={() => toggleOff(`cp:${c.id}`)} className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded text-[18px] ${input.offIds.includes(`cp:${c.id}`) ? "border-2 border-slate-400 bg-white" : "bg-[#0a9b5c] text-white"}`}>{input.offIds.includes(`cp:${c.id}`) ? "" : "✓"}</button>
                     <span>{c.title}<span className="block text-[16.8px]">{c.detail}</span></span>
                   </li>
                 ))}
@@ -514,7 +519,7 @@ export function EstimateSimulator() {
         const callList = CALL_OPTIONS.filter((c) => (plan ? plan.price[c] !== undefined : AU_CALL_OPTIONS.includes(c as (typeof AU_CALL_OPTIONS)[number])));
         const close = () => { setPlanFilter(null); setModal(null); };
         const selectPlan = (p: (typeof plans)[number]) =>
-          patch({ planId: p.id, callOption: p.price[input.callOption] === undefined ? "オプション無し" : input.callOption, planPriceManual: null, removedIncluded: [], discountIds: input.discountIds.filter((id) => discountsFor(p).some((d) => d.id === id)) });
+          patch({ planId: p.id, callOption: p.price[input.callOption] === undefined ? "オプション無し" : input.callOption, planPriceManual: null, removedIncluded: [], offIds: input.offIds.filter((k) => !k.startsWith("inc:")), discountIds: input.discountIds.filter((id) => discountsFor(p).some((d) => d.id === id)) });
         const radio = (on: boolean) => (
           <span className={`block h-[26px] w-[26px] shrink-0 rounded-full border-2 ${on ? "border-[#3d6b1f] bg-[#3d6b1f] shadow-[inset_0_0_0_4px_#e3f4e3]" : "border-slate-400 bg-white"}`} />
         );
@@ -596,13 +601,20 @@ export function EstimateSimulator() {
           planIncluded={(plan?.includedOptions ?? []).filter((n) => !input.removedIncluded.includes(n))}
           allPlanIncluded={plan?.includedOptions ?? []}
           uq={brandOfMode(slot.mode) === "UQ"}
-          onChange={(ids, removed) => patch({ optionIds: ids, removedIncluded: removed })}
+          onChange={(ids, removed) =>
+            patch({
+              optionIds: ids,
+              removedIncluded: removed,
+              // 中でチェックを外した項目は消える。残った項目の「外した」状態は引き継ぐ
+              offIds: input.offIds.filter((k) => (k.startsWith("opt:") ? ids.includes(k.slice(4)) : k.startsWith("inc:") ? !removed.includes(k.slice(4)) : true)),
+            })
+          }
           onClose={() => setModal(null)}
         />
       )}
 
       {modal === "campaign" && (
-        <CampaignModal change={isChangeMode(slot.mode)} selected={input.campaignIds} onChange={(ids) => patch({ campaignIds: ids })} onClose={() => setModal(null)} />
+        <CampaignModal change={isChangeMode(slot.mode)} selected={input.campaignIds} onChange={(ids) => patch({ campaignIds: ids, offIds: input.offIds.filter((k) => !k.startsWith("cp:") || ids.includes(k.slice(3))) })} onClose={() => setModal(null)} />
       )}
     </main>
   );

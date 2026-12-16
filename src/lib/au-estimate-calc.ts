@@ -32,6 +32,8 @@ export type EstimateInput = {
   campaignIds: string[];
   /** プランに含まれるオプションのうち、オプション変更で外したもの(名前) */
   removedIncluded: string[];
+  /** 緑チェックを外した項目(表示は残るが金額に入れない)。キーは "opt:オプションID" / "inc:プラン含むオプション名" / "cp:キャンペーンID" */
+  offIds: string[];
   /** au PAY カード「有」。有ならau PAY カードお支払い割を自動で適用する(プランに該当割引があるときだけ) */
   aupay: boolean;
   /** 最終回支払金額(スマトク+)。null=機変の標準(機種代金の50%を100円未満切り捨て) */
@@ -181,6 +183,7 @@ export function newEstimateInput(): EstimateInput {
     aupay: true,
     campaignIds: [],
     removedIncluded: [],
+    offIds: [],
     residual: null,
     needResidual: false,
   };
