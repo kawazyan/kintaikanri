@@ -214,8 +214,25 @@ export function EstimateSimulator() {
                     </div>
                     <div className="mt-1.5"><GrayBtn onClick={() => setModal("payment")}>分割支払金入力</GrayBtn></div>
                     <div className="mt-2 flex gap-2">
-                      <span className="flex items-center gap-3 rounded border border-slate-400 bg-white px-3 py-1.5 text-[20.4px]">{input.program === "スマトク+" ? "24回" : input.count === 0 ? "一括" : `${input.count}回`}<ChevronDown size={18} /></span>
-                      <span className="flex items-center gap-3 rounded border border-slate-400 bg-white px-3 py-1.5 text-[20.4px]">{input.program}<ChevronDown size={18} /></span>
+                      <Select
+                        value={String(input.program === "スマトク+" ? 24 : input.count)}
+                        onChange={(v) => {
+                          const n = Number(v);
+                          patch({ count: n, program: n === 24 ? "スマトク+" : "通常割賦" });
+                        }}
+                        className="!py-1.5 text-[20.4px]"
+                      >
+                        {PAYMENT_COUNTS.map((c) => <option key={c} value={c}>{c === 0 ? "一括" : `${c}回`}</option>)}
+                      </Select>
+                      {(input.program === "スマトク+" || input.count === 24) && (
+                        <Select
+                          value={input.program}
+                          onChange={(v) => patch({ program: v as PaymentProgram, count: 24 })}
+                          className="!py-1.5 text-[20.4px]"
+                        >
+                          {PAYMENT_PROGRAMS.map((p) => <option key={p} value={p}>{p === "通常割賦" ? "通常分割" : p}</option>)}
+                        </Select>
+                      )}
                     </div>
                     <div className="mt-1 text-right text-[16.8px] leading-[1.55]">
                       {device ? (

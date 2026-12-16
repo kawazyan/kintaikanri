@@ -264,7 +264,7 @@ export const PAYMENT_PROGRAMS = ["スマトク+", "通常割賦"] as const;
 export type PaymentProgram = (typeof PAYMENT_PROGRAMS)[number];
 
 /** 分割回数(写真のプルダウン) */
-export const PAYMENT_COUNTS = [72, 60, 48, 36, 24, 0] as const; // 0 = 一括
+export const PAYMENT_COUNTS = [0, 12, 24, 36, 48, 72] as const; // 0 = 一括
 /** スマトク+ は 24回固定 */
 export const SMATOKU_COUNT = 24;
 /** スマトク+ の最終回(25ヵ月目の返却を前提にした残価)= 機種代金の50%。公式価格4機種で一致を確認 */
