@@ -3,6 +3,7 @@ import { Document, Page, Text, View, Font, StyleSheet } from "@react-pdf/rendere
 import { staffBillableExTax, type StatementExtra, type StatementSnapshot, type StatementStaff } from "@/lib/invoice-draft";
 import { travelLineLabel } from "@/lib/billing";
 import { softWrap, wrapAtSpaces } from "@/lib/soft-wrap";
+import holidayJp from "@holiday-jp/holiday_jp";
 
 Font.register({
   family: "NotoSerifJP",
@@ -40,7 +41,7 @@ function staffItems(s: StatementStaff, serviceLabel = "業務委託費"): Item[]
   return items;
 }
 
-// 出勤日を、店舗ごとにまとめて日付(大)と曜日(小)の小さなカードで並べる。土曜は薄い青、日曜は薄い赤の地。
+// 出勤日を、店舗ごとにまとめて日付(大)と曜日(小)の小さなカードで並べる。土曜は薄い青、日曜と祝日は薄い赤の地。
 const UNKNOWN_PLACE = "稼働店舗 要確認";
 function AttendanceDays({ yearMonth, staff }: { yearMonth: string; staff: StatementStaff }) {
   const m = Number(yearMonth.split("-")[1]);
@@ -62,8 +63,9 @@ function AttendanceDays({ yearMonth, staff }: { yearMonth: string; staff: Statem
             {ds.map((d) => {
               const [yy, mm, dd] = d.split("-").map(Number);
               const wd = new Date(Date.UTC(yy, mm - 1, dd)).getUTCDay();
-              const color = wd === 0 ? "#b4545a" : wd === 6 ? "#4a6fa5" : "#1a1a1a";
-              const bg = wd === 0 ? "#fbeeee" : wd === 6 ? "#eef3fb" : "#ffffff";
+              const red = wd === 0 || holidayJp.isHoliday(d);
+              const color = red ? "#b4545a" : wd === 6 ? "#4a6fa5" : "#1a1a1a";
+              const bg = red ? "#fbeeee" : wd === 6 ? "#eef3fb" : "#ffffff";
               return (
                 <View key={d} style={{ width: "8.6%", marginRight: "0.4%", marginBottom: 4, alignItems: "center", borderWidth: 0.8, borderColor: "#c9d3e3", borderRadius: 4, paddingVertical: 2, backgroundColor: bg }}>
                   <Text style={{ fontSize: 11, color }}>{dd}</Text>
