@@ -106,8 +106,8 @@ export function EstimateSimulator() {
           <h1 className="mr-auto text-[30px] font-black leading-none tracking-tight">お支払い目安額</h1>
           <ToolBtn icon={Link2} label="回線紐づけ" disabled />
           <ToolBtn icon={FileText} label="お支払い目安額(固定)" disabled />
-          <ToolBtn icon={ListChecks} label="サマリ表示" disabled badge={1} />
-          <ToolBtn icon={ClipboardPlus} label="補助帳票" disabled badge={1} />
+          <ToolBtn icon={ListChecks} label="サマリ表示" disabled />
+          <ToolBtn icon={ClipboardPlus} label="補助帳票" disabled />
           <ToolBtn icon={Pencil} label="お申し込み" disabled />
         </div>
         {notice && <p className="mt-1 text-right text-[14.4px] font-bold text-emerald-700">{notice}</p>}
@@ -189,7 +189,7 @@ export function EstimateSimulator() {
                       </div>
                     </div>
                   </div>
-                  {input.deviceName && !result.device && input.price != null && (
+                  {input.deviceName && !result.device && input.price != null && input.price > 0 && (
                     <p className="mt-1 text-[13.2px] font-bold text-amber-700">この機種の「{slot.mode.replace("auスマホ・ケータイ ", "").replace("UQスマホ ", "").replace("※スマートウォッチ含", "")}」の最終回支払金額は未確認です。「分割支払金入力」で最終回支払金額を入力してください。</p>
                   )}
                   {input.deviceName && findDevice(slot.mode, input.deviceName)?.price == null && (

@@ -198,6 +198,7 @@ export const DEVICES: (Device | { header: string })[] = [
 
 /** UQ mobile 取扱機種。価格・最終回は ELVIA 取込の端末体系表(2026年11月26日版)。UQの番号移行(au)の最終回は機変と同額。残価が0のものは最終回が未確認として手入力にする */
 export const UQ_DEVICES: Device[] = [
+  { name: "SIMのみ契約", price: 0, src: "derived", asOf: "端末代金なし(回線のみの契約)" },
   { name: "Google Pixel 10aX 128GB", price: 94800, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 50753, finalChange: 35200 },
   { name: "Google Pixel 8a ReuseAC", price: 70000, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 26000, finalChange: 26000 },
   { name: "AQUOS sense10 SHG15 128GB", price: 61900, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 30000, finalChange: 30000 },
