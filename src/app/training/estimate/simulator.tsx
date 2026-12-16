@@ -143,27 +143,29 @@ function EstimateSimulatorInner({ standalone = false }: { standalone?: boolean }
   return (
     <main className="min-h-screen bg-white pb-10 text-[16.8px] font-bold text-slate-900" style={{ "--spacing": "0.3rem" } as React.CSSProperties}>
       {/* 訓練用であることの表示(常に出す) */}
-      <div className="sticky top-0 z-30 flex items-center gap-2 bg-slate-900 px-3 py-2 text-[14.4px] font-bold text-white">
+      <div className="sticky top-0 z-30 flex items-center gap-2 bg-slate-900 px-3 py-2 text-[12px] font-bold leading-snug text-white md:text-[14.4px]">
         {!standalone && <Link href="/menu" className="flex items-center gap-1 rounded-md bg-white/10 px-2 py-1"><ChevronLeft size={17} />戻る</Link>}
-        <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[12px] font-black text-slate-900">訓練用</span>
-        <span className="truncate">実際のシステムではありません。入力内容はこのブラウザ内だけで保持され、ブラウザを閉じると消えます。</span>
+        <span className="shrink-0 whitespace-nowrap rounded bg-amber-400 px-1.5 py-0.5 text-[12px] font-black text-slate-900">訓練用</span>
+        <span className="min-w-0 md:truncate">実際のシステムではありません。入力内容はこのブラウザ内だけで保持され、ブラウザを閉じると消えます。</span>
       </div>
 
-      <div className="pb-2 pl-[26.4px] pr-[14.4px] pt-[4.8px]">
+      <div className="pb-2 pl-2 pr-2 pt-[4.8px] md:pl-[26.4px] md:pr-[14.4px]">
         {/* タイトル行 */}
         <div className="flex min-h-[42px] flex-wrap items-center gap-[12px]">
-          <h1 className="mr-auto whitespace-nowrap text-[30px] font-black leading-none tracking-tight">お支払い目安額</h1>
+          <h1 className="mr-auto whitespace-nowrap text-[24px] md:text-[30px] font-black leading-none tracking-tight">お支払い目安額</h1>
+          <div className="contents max-md:hidden">
           <ToolBtn icon={Link2} label="回線紐づけ" disabled />
           <ToolBtn icon={FileText} label="お支払い目安額(固定)" disabled />
           <ToolBtn icon={ListChecks} label="サマリ表示" disabled />
           <ToolBtn icon={ClipboardPlus} label="補助帳票" disabled />
           <ToolBtn icon={Pencil} label="お申し込み" disabled />
+          </div>
         </div>
         {notice && <p className="mt-1 text-right text-[14.4px] font-bold text-emerald-700">{notice}</p>}
 
         {/* タブ行(5枠)+ コピー・アイコン群。下は赤い線 */}
         <div className="mt-[8.4px] flex flex-wrap items-end border-b-[3.6px] border-red-500">
-          <div className="grid min-w-[700px] flex-1 grid-cols-5 gap-x-[8.4px]">
+          <div className="grid w-full min-w-0 grid-cols-5 gap-x-[4px] md:w-auto md:min-w-[700px] md:flex-1 md:gap-x-[8.4px]">
             {slots.map((s, i) => {
               const r = tabTotal(s);
               const on = i === active;
@@ -172,18 +174,19 @@ function EstimateSimulatorInner({ standalone = false }: { standalone?: boolean }
                   key={i}
                   type="button"
                   onClick={() => { setActive(i); setNotice(""); }}
-                  className={`flex min-h-[61.2px] items-center gap-2 rounded-t-lg border-2 border-b-0 px-2 py-1.5 ${on ? "border-red-500 bg-white" : "border-transparent bg-[#d3d5d8]"}`}
+                  className={`flex min-h-[61.2px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-t-lg border-2 border-b-0 px-1 py-1.5 md:flex-row md:justify-start md:gap-2 md:px-2 ${on ? "border-red-500 bg-white" : "border-transparent bg-[#d3d5d8]"}`}
                 >
-                  <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded border-2 text-[16.8px] ${on ? "border-red-500 bg-white text-red-500" : "border-slate-400 bg-white"}`}>{on ? "✓" : ""}</span>
-                  <span className={`min-w-0 flex-1 text-center leading-tight ${on ? "text-red-600" : "text-slate-900"}`}>
-                    {r ? <span className="block break-words text-[14.4px] font-bold leading-[1.15] [overflow-wrap:anywhere] 2xl:text-[14.4px] max-[1500px]:text-[12px]">{s.mode}</span> : null}
-                    <span className={`block text-[18px] ${on ? "font-bold" : ""}`}>{r?.monthlyTotal != null ? yen(r.monthlyTotal) : "-円"}</span>
+                  <span className={`hidden h-6 w-6 shrink-0 items-center justify-center rounded border-2 text-[16.8px] md:flex ${on ? "border-red-500 bg-white text-red-500" : "border-slate-400 bg-white"}`}>{on ? "✓" : ""}</span>
+                  <span className={`min-w-0 max-w-full flex-1 text-center leading-tight ${on ? "text-red-600" : "text-slate-900"}`}>
+                    <span className="block text-[11px] font-bold md:hidden">タブ{i + 1}</span>
+                    {r ? <span className="hidden break-words md:block text-[14.4px] font-bold leading-[1.15] [overflow-wrap:anywhere] 2xl:text-[14.4px] max-[1500px]:text-[12px]">{s.mode}</span> : null}
+                    <span className={`block text-[13px] md:text-[18px] ${on ? "font-bold" : ""}`}>{r?.monthlyTotal != null ? yen(r.monthlyTotal) : "-円"}</span>
                   </span>
                 </button>
               );
             })}
           </div>
-          <div className="ml-[27.6px] flex shrink-0 items-center gap-[6px] pb-[3.6px]">
+          <div className="flex w-full flex-wrap items-center gap-[6px] pb-[3.6px] pt-2 md:ml-[27.6px] md:w-auto md:shrink-0 md:flex-nowrap md:pt-0">
             <ToolBtn icon={Copy} label="コピー" onClick={copyToNext} />
             <IconBtn icon={CloudUpload} />
             <IconBtn icon={CloudDownload} />
@@ -194,7 +197,7 @@ function EstimateSimulatorInner({ standalone = false }: { standalone?: boolean }
           </div>
         </div>
 
-        <div className="mt-[1.2px] grid gap-[13.2px] lg:grid-cols-[minmax(0,518fr)_minmax(0,523fr)_minmax(0,403fr)]">
+        <div className="mt-[1.2px] grid grid-cols-[minmax(0,1fr)] gap-[13.2px] lg:grid-cols-[minmax(0,518fr)_minmax(0,523fr)_minmax(0,403fr)]">
           {/* ================= 左: 端末料金 ================= */}
           <section className="relative flex flex-col bg-[#cbe7f4]">
             <span aria-hidden className="absolute -left-[26.4px] top-40 hidden rounded-l bg-slate-300 px-1 py-2 text-[12px] font-bold text-slate-800 [writing-mode:vertical-rl] xl:block">ご説明コンテンツ</span>
@@ -231,7 +234,7 @@ function EstimateSimulatorInner({ standalone = false }: { standalone?: boolean }
                             placeholder="-"
                             value={input.price == null ? "" : input.price.toLocaleString("ja-JP")}
                             onChange={(e) => patch({ price: parseYen(e.target.value) })}
-                            className="min-w-0 flex-1 px-2 py-0 text-right text-[24px] font-bold tabular-nums outline-none"
+                            className="min-w-0 flex-1 px-2 py-0 text-right text-[20px] font-bold tabular-nums outline-none md:text-[24px]"
                           />
                           <span className="pr-2 text-[16.8px]">円</span>
                         </div>
@@ -578,7 +581,7 @@ function EstimateSimulatorInner({ standalone = false }: { standalone?: boolean }
         const callPrice = plan ? plan.price[input.callOption] : null;
         return (
           <div className="fixed inset-0 z-40 overflow-y-auto bg-black/45 p-3 pt-14" onClick={close}>
-            <div className="mx-auto w-full max-w-[1480px] rounded-[28px] bg-gradient-to-b from-white to-slate-100 px-10 pb-10 pt-8 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="mx-auto w-full max-w-[1480px] rounded-2xl bg-gradient-to-b from-white to-slate-100 px-3 pb-5 pt-4 shadow-2xl md:rounded-[28px] md:px-10 md:pb-10 md:pt-8" onClick={(e) => e.stopPropagation()}>
               <h3 className="flex flex-wrap items-baseline gap-x-8 text-[30px] font-bold">
                 <span>料金プラン</span>
                 {plan && <span className="font-medium">{plan.name}{input.callOption !== "オプション無し" ? `/${input.callOption}` : ""}</span>}
@@ -600,7 +603,7 @@ function EstimateSimulatorInner({ standalone = false }: { standalone?: boolean }
                 </select>
               </div>
               <p className="mt-8 text-[22px] font-bold">プラン</p>
-              <div className="mt-3 grid gap-4 pl-8 md:grid-cols-3">
+              <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3 md:gap-4 md:pl-8 md:grid-cols-3">
                 {shown.map((p) => {
                   const on = input.planId === p.id;
                   return (
@@ -618,7 +621,7 @@ function EstimateSimulatorInner({ standalone = false }: { standalone?: boolean }
               </div>
               <p className="mt-8 text-[22px] font-bold">オプション</p>
               <p className="mt-3 pl-8 text-[22px] font-bold">通話オプション({brand})</p>
-              <div className="mt-3 grid gap-4 pl-8 md:grid-cols-3">
+              <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3 md:gap-4 md:pl-8 md:grid-cols-3">
                 {callList.map((c) => {
                   const on = input.callOption === c;
                   return (
@@ -630,15 +633,15 @@ function EstimateSimulatorInner({ standalone = false }: { standalone?: boolean }
                 })}
               </div>
               {plan && callPrice == null && (
-                <div className="mt-5 max-w-[520px] pl-8">
+                <div className="mt-5 max-w-[520px] md:pl-8">
                   <p className="text-[16px] font-bold text-amber-700">この組み合わせの月額は未登録です。実機の画面を見て入力してください。</p>
                   <Field label="月額(円)" value={input.planPriceManual} onChange={(v) => patch({ planPriceManual: v })} />
                 </div>
               )}
               <div className="mt-8 border-t border-slate-300 pt-8">
-                <div className="flex flex-wrap justify-center gap-10">
-                  <button type="button" onClick={close} className="flex h-[78px] w-[340px] items-center justify-center gap-6 rounded-md bg-[#0b5fc4] text-[26px] font-bold text-white shadow"><span>‹</span>キャンセル</button>
-                  <button type="button" onClick={close} className="flex h-[78px] w-[340px] items-center justify-center gap-6 rounded-md bg-[#e4572e] text-[26px] font-bold text-white shadow"><span>›</span>決定</button>
+                <div className="flex gap-3 md:flex-wrap md:justify-center md:gap-10">
+                  <button type="button" onClick={close} className="flex h-14 min-w-0 flex-1 items-center justify-center gap-3 rounded-md md:h-[78px] md:w-[340px] md:flex-none md:gap-6 bg-[#0b5fc4] text-[20px] font-bold text-white shadow md:text-[26px]"><span>‹</span>キャンセル</button>
+                  <button type="button" onClick={close} className="flex h-14 min-w-0 flex-1 items-center justify-center gap-3 rounded-md md:h-[78px] md:w-[340px] md:flex-none md:gap-6 bg-[#e4572e] text-[20px] font-bold text-white shadow md:text-[26px]"><span>›</span>決定</button>
                 </div>
               </div>
             </div>
@@ -784,7 +787,7 @@ function OptionsModal({ selected, planIncluded, allPlanIncluded, uq, onChange, o
       }}
       wide
     >
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
         <div>
           <p className="text-[13px] font-black">カテゴリ検索</p>
           <select value={category} onChange={(e) => setCategory(e.target.value as OptionKind | "all")} className="mt-1 w-full rounded border border-slate-400 bg-white px-2 py-2 text-sm">
@@ -804,7 +807,7 @@ function OptionsModal({ selected, planIncluded, allPlanIncluded, uq, onChange, o
           </div>
         </div>
       </div>
-      <div className="grid max-h-[46vh] gap-2 overflow-y-auto pr-1 md:grid-cols-3">
+      <div className="flex flex-col max-h-[46vh] gap-2 overflow-y-auto pr-1 md:grid md:grid-cols-3 [&>*]:shrink-0">
         {list.map((o) => {
           const on = draft.includes(o.id);
           const price = o.kind === "once" ? `${yen(o.once ?? 0)}(1回払い)` : o.kind === "included" && o.name.includes("Starlink Direct ※") ? "" : yen(o.monthly);
@@ -841,13 +844,13 @@ function CampaignModal({ mode, planId, selected, onChange, onClose }: { mode: st
   const toggle = (id: string) => onChange(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
   return (
     <div className="fixed inset-0 z-40 overflow-y-auto bg-black/45 p-3 pt-14" onClick={onClose}>
-      <div className="mx-auto w-full max-w-[1480px] rounded-[28px] bg-gradient-to-b from-white to-slate-100 px-10 pb-10 pt-8 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+      <div className="mx-auto w-full max-w-[1480px] rounded-2xl bg-gradient-to-b from-white to-slate-100 px-3 pb-5 pt-4 shadow-2xl md:rounded-[28px] md:px-10 md:pb-10 md:pt-8" onClick={(e) => e.stopPropagation()}>
         <h3 className="text-[30px] font-bold">キャンペーン関連</h3>
-        <div className="mt-6 flex items-end justify-between">
+        <div className="mt-4 flex flex-wrap items-end justify-between gap-3 md:mt-6">
           <div>
             <p className="text-[22px] font-bold">フリーワード検索</p>
-            <div className="mt-3 flex items-center gap-5">
-              <input value={word} onChange={(e) => setWord(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") setApplied(word); }} className="h-[58px] w-[300px] rounded-md border border-slate-400 bg-white px-3 text-[20px]" />
+            <div className="mt-3 flex flex-wrap items-center gap-3 md:gap-5">
+              <input value={word} onChange={(e) => setWord(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") setApplied(word); }} className="h-[58px] w-full min-w-0 rounded-md md:w-[300px] border border-slate-400 bg-white px-3 text-[20px]" />
               <button type="button" onClick={() => setApplied(word)} className="flex h-[52px] items-center gap-3 rounded-md bg-slate-200 px-6 text-[20px] text-slate-500"><Search size={22} />検索する</button>
             </div>
           </div>
@@ -865,7 +868,7 @@ function CampaignModal({ mode, planId, selected, onChange, onClose }: { mode: st
             </button>
           ))}
         </div>
-        <div className="mt-4 grid max-h-[52vh] gap-5 overflow-y-auto p-1 md:grid-cols-3">
+        <div className="mt-4 flex flex-col max-h-[52vh] gap-5 overflow-y-auto p-1 md:grid md:grid-cols-3 [&>*]:shrink-0">
           {items.map((c) => {
             const on = selected.includes(c.id);
             return (
@@ -884,9 +887,9 @@ function CampaignModal({ mode, planId, selected, onChange, onClose }: { mode: st
           {items.length === 0 && <p className="col-span-3 py-6 text-[18px] text-slate-500">{q ? "該当するキャンペーンはありません。" : "このタブの内容は訓練版では未登録です。"}</p>}
         </div>
         {tab !== "au マネ活特典" && tab !== "CP(端末値引き)" && <p className="mt-2 text-[14px] text-amber-700">※このタブは選択しても金額には反映されません(訓練版では未対応)。</p>}
-        <div className="mt-6 flex flex-wrap justify-center gap-10 border-t border-slate-300 pt-8">
-          <button type="button" onClick={onClose} className="flex h-[78px] w-[340px] items-center justify-center gap-6 rounded-md bg-[#0b5fc4] text-[26px] font-bold text-white shadow"><span>‹</span>キャンセル</button>
-          <button type="button" onClick={onClose} className="flex h-[78px] w-[340px] items-center justify-center gap-6 rounded-md bg-[#e4572e] text-[26px] font-bold text-white shadow"><span>›</span>決定</button>
+        <div className="mt-6 flex gap-3 border-t border-slate-300 pt-5 md:flex-wrap md:justify-center md:gap-10 md:pt-8">
+          <button type="button" onClick={onClose} className="flex h-14 min-w-0 flex-1 items-center justify-center gap-3 rounded-md md:h-[78px] md:w-[340px] md:flex-none md:gap-6 bg-[#0b5fc4] text-[20px] font-bold text-white shadow md:text-[26px]"><span>‹</span>キャンセル</button>
+          <button type="button" onClick={onClose} className="flex h-14 min-w-0 flex-1 items-center justify-center gap-3 rounded-md md:h-[78px] md:w-[340px] md:flex-none md:gap-6 bg-[#e4572e] text-[20px] font-bold text-white shadow md:text-[26px]"><span>›</span>決定</button>
         </div>
       </div>
     </div>
@@ -950,11 +953,11 @@ function CollectionModal({ deviceName, selected, onChange, onClose }: { deviceNa
   const toggle = (c: CatalogItem) =>
     setDraft((d) => (d.some((x) => x.id === c.id) ? d.filter((x) => x.id !== c.id) : d.length >= COLLECTION_MAX ? d : [...d, { id: c.id, name: c.name, price: c.price }]));
   const reset = () => { setWord(""); setApplied(""); setBy("name"); setAppliedBy("name"); setCat(""); setMaker(""); setModel(""); setShown(PAGE); };
-  const selCls = "h-[52px] rounded-md border border-slate-400 bg-white px-3 text-[19px] font-normal";
+  const selCls = "h-[52px] min-w-0 flex-1 rounded-md md:flex-none border border-slate-400 bg-white px-3 text-[19px] font-normal";
 
   return (
     <div className="fixed inset-0 z-40 overflow-y-auto bg-black/45 p-3 pt-14" onClick={onClose}>
-      <div className="mx-auto w-full max-w-[1480px] rounded-[28px] bg-gradient-to-b from-white to-slate-100 px-10 pb-10 pt-8 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+      <div className="mx-auto w-full max-w-[1480px] rounded-2xl bg-gradient-to-b from-white to-slate-100 px-3 pb-5 pt-4 shadow-2xl md:rounded-[28px] md:px-10 md:pb-10 md:pt-8" onClick={(e) => e.stopPropagation()}>
         <div className="flex flex-wrap items-baseline gap-x-8">
           <h3 className="text-[30px] font-bold">au +1collection 商品選択</h3>
           <p className="text-[19px] font-normal">選択商品数 <span className="font-bold">{draft.length}</span> 個(最大{COLLECTION_MAX}個まで選択可)</p>
@@ -963,31 +966,31 @@ function CollectionModal({ deviceName, selected, onChange, onClose }: { deviceNa
         <p className="mt-6 text-[22px] font-bold">フリーワード検索</p>
         <div className="mt-3 flex gap-3 text-[19px] font-normal">
           {SEARCH_BY.map((t) => (
-            <button key={t.id} type="button" onClick={() => setBy(t.id)} className={`rounded-md border-2 px-6 py-2 ${by === t.id ? "border-[#2f6fb5] bg-[#e6f0fb] font-bold text-[#0b5fc4]" : "border-slate-300 bg-white text-slate-500"}`}>{t.label}</button>
+            <button key={t.id} type="button" onClick={() => setBy(t.id)} className={`min-w-0 whitespace-nowrap rounded-md border-2 px-2 py-2 text-[16px] md:px-6 md:text-[inherit] ${by === t.id ? "border-[#2f6fb5] bg-[#e6f0fb] font-bold text-[#0b5fc4]" : "border-slate-300 bg-white text-slate-500"}`}>{t.label}</button>
           ))}
         </div>
-        <div className="mt-3 flex items-center gap-5">
-          <input value={word} onChange={(e) => setWord(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") doSearch(); }} placeholder={by === "jan" ? "JANコード" : by === "code" ? "商品コード" : "商品名"} className="h-[58px] w-[360px] rounded-md border border-slate-400 bg-white px-3 text-[20px] font-normal" />
+        <div className="mt-3 flex flex-wrap items-center gap-3 md:gap-5">
+          <input value={word} onChange={(e) => setWord(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") doSearch(); }} placeholder={by === "jan" ? "JANコード" : by === "code" ? "商品コード" : "商品名"} className="h-[58px] w-full min-w-0 rounded-md md:w-[360px] border border-slate-400 bg-white px-3 text-[20px] font-normal" />
           <button type="button" onClick={doSearch} className="flex h-[52px] items-center gap-3 rounded-md bg-slate-200 px-6 text-[20px] text-slate-600"><Search size={22} />検索する</button>
           <button type="button" onClick={reset} className="ml-auto rounded-md bg-slate-100 px-6 py-3 text-[20px] text-slate-500">検索リセット</button>
         </div>
 
         <p className="mt-6 text-[22px] font-bold">カテゴリ検索</p>
         <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-3 text-[20px] font-normal">
-          <label className="flex items-center gap-3">カテゴリ
+          <label className="flex w-full items-center gap-3 md:w-auto">カテゴリ
             <select value={cat} onChange={(e) => { setCat(e.target.value); setShown(PAGE); }} className={selCls}>
               <option value="">-選択してください-</option>
               {COLLECTION_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </label>
-          <label className="flex items-center gap-3">メーカー
+          <label className="flex w-full items-center gap-3 md:w-auto">メーカー
             <select value={maker} onChange={(e) => { setMaker(e.target.value); setModel(""); setShown(PAGE); }} className={selCls}>
               <option value="">-全て-</option>
               {makers.map((m) => <option key={m} value={m}>{m}</option>)}
             </select>
           </label>
-          <label className="flex items-center gap-3">機種
-            <select value={model} onChange={(e) => { setModel(e.target.value); setShown(PAGE); }} className={`${selCls} min-w-[300px]`}>
+          <label className="flex w-full items-center gap-3 md:w-auto">機種
+            <select value={model} onChange={(e) => { setModel(e.target.value); setShown(PAGE); }} className={`${selCls} min-w-0 md:min-w-[300px]`}>
               <option value="">-全て-</option>
               <option value="__none">端末なし・機種を問わない商品</option>
               {models.map((t) => <option key={t} value={t}>{t}</option>)}
@@ -996,7 +999,7 @@ function CollectionModal({ deviceName, selected, onChange, onClose }: { deviceNa
         </div>
 
         <p className="mt-5 text-[17px] font-normal text-slate-600">{catalog ? `${items.length.toLocaleString("ja-JP")}件` : "商品一覧を読み込み中…"}</p>
-        <div className="mt-2 grid max-h-[46vh] gap-4 overflow-y-auto p-1 md:grid-cols-3">
+        <div className="mt-2 flex flex-col max-h-[46vh] gap-4 overflow-y-auto p-1 md:grid md:grid-cols-3 [&>*]:shrink-0">
           {items.slice(0, shown).map((c) => {
             const on = draft.some((x) => x.id === c.id);
             const blocked = !on && full;
@@ -1015,9 +1018,9 @@ function CollectionModal({ deviceName, selected, onChange, onClose }: { deviceNa
         {full && <p className="mt-2 text-[15px] font-normal text-amber-700">最大{COLLECTION_MAX}個まで選べます。ほかの商品を選ぶには、選択済みの商品を外してください。</p>}
         <p className="mt-2 text-[13px] font-normal text-slate-500">※カテゴリ・メーカー・機種は、商品名の言葉から振り分けています。実機の分類とは一部異なることがあります。</p>
 
-        <div className="mt-6 flex flex-wrap justify-center gap-10 border-t border-slate-300 pt-8">
-          <button type="button" onClick={onClose} className="flex h-[78px] w-[340px] items-center justify-center gap-6 rounded-md bg-[#0b5fc4] text-[26px] font-bold text-white shadow"><span>‹</span>キャンセル</button>
-          <button type="button" onClick={() => { onChange(draft); onClose(); }} className="flex h-[78px] w-[340px] items-center justify-center gap-6 rounded-md bg-[#e4572e] text-[26px] font-bold text-white shadow"><span>›</span>決定</button>
+        <div className="mt-6 flex gap-3 border-t border-slate-300 pt-5 md:flex-wrap md:justify-center md:gap-10 md:pt-8">
+          <button type="button" onClick={onClose} className="flex h-14 min-w-0 flex-1 items-center justify-center gap-3 rounded-md md:h-[78px] md:w-[340px] md:flex-none md:gap-6 bg-[#0b5fc4] text-[20px] font-bold text-white shadow md:text-[26px]"><span>‹</span>キャンセル</button>
+          <button type="button" onClick={() => { onChange(draft); onClose(); }} className="flex h-14 min-w-0 flex-1 items-center justify-center gap-3 rounded-md md:h-[78px] md:w-[340px] md:flex-none md:gap-6 bg-[#e4572e] text-[20px] font-bold text-white shadow md:text-[26px]"><span>›</span>決定</button>
         </div>
       </div>
     </div>
