@@ -295,7 +295,7 @@ export function EstimateSimulator() {
                   <span className="w-[144px] shrink-0 text-[15.6px] leading-tight">インターネット<br />接続サービス</span>
                   <GrayBtn disabled className="min-h-[45px] flex-1 !py-1 text-left text-[18px]">{plan && plan.brand === "au" ? "5G NET (料金プランに含む)" : ""}</GrayBtn>
                 </div>
-                <Select value="有" onChange={() => {}} className="w-full !py-1.5 text-[19.2px] !font-bold">
+                <Select value={input.aupay ? "有" : "無"} onChange={(v) => patch({ aupay: v === "有" })} className="w-full !py-1.5 text-[19.2px] !font-bold">
                   <option value="有">au PAY カード有</option>
                   <option value="無">au PAY カード無</option>
                 </Select>
@@ -330,7 +330,7 @@ export function EstimateSimulator() {
                 <b className="text-[18px] text-[#a01637]">割引サービス</b>
                 <div className="mt-1.5 flex flex-col gap-1.5">
                   {(() => {
-                    const all = discountsFor(plan);
+                    const all = discountsFor(plan).filter((d) => d.id !== "aupay-card"); // au PAY カード割は「au PAY カード有」で自動適用
                     const MAIN = ["smart-value", "family-2", "family-3"];
                     const main = all.filter((d) => MAIN.includes(d.id));
                     const hasFamily = main.some((d) => d.id.startsWith("family"));

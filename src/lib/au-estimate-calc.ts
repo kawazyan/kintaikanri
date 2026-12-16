@@ -32,6 +32,8 @@ export type EstimateInput = {
   campaignIds: string[];
   /** プランに含まれるオプションのうち、オプション変更で外したもの(名前) */
   removedIncluded: string[];
+  /** au PAY カード「有」。有ならau PAY カードお支払い割を自動で適用する(プランに該当割引があるときだけ) */
+  aupay: boolean;
   /** 最終回支払金額(スマトク+)。null=機変の標準(機種代金の50%を100円未満切り捨て) */
   residual: number | null;
   /** MNP・新規・番号移行など、残価が機種ごとに違う区分。residual が無いと計算できない */
@@ -113,11 +115,12 @@ export type UsageResult = {
   net: number | null;
 };
 
-export function calcUsage(input: Pick<EstimateInput, "planId" | "callOption" | "planPriceManual" | "optionIds" | "discountIds" | "campaignIds" | "removedIncluded">): UsageResult {
+export function calcUsage(input: Pick<EstimateInput, "planId" | "callOption" | "planPriceManual" | "optionIds" | "discountIds" | "campaignIds" | "removedIncluded" | "aupay">): UsageResult {
   const plan = PLANS.find((p) => p.id === input.planId);
   const planPrice = plan ? (plan.price[input.callOption] ?? input.planPriceManual) : null;
   const optionsTotal = OPTIONS.filter((o) => input.optionIds.includes(o.id)).reduce((s, o) => s + o.monthly, 0);
-  const discount = discountsFor(plan).filter((d) => input.discountIds.includes(d.id)).reduce((s, d) => s + d.monthly, 0);
+  const discountIds = [...input.discountIds.filter((id) => id !== "aupay-card"), ...(input.aupay ? ["aupay-card"] : [])];
+  const discount = discountsFor(plan).filter((d) => discountIds.includes(d.id)).reduce((s, d) => s + d.monthly, 0);
   const campaign = CAMPAIGNS.filter((c) => input.campaignIds.includes(c.id)).reduce((s, c) => s + (c.monthlyBenefit ?? 0), 0);
   // ★ UNEXPLAINED_BENEFIT: 写真の数字(▲6,800円)に合わせるための暫定。マネ活特典を選んだときだけ加える
   const hasMane = CAMPAIGNS.some((c) => c.tab === "au マネ活特典" && input.campaignIds.includes(c.id));
@@ -165,6 +168,7 @@ export function newEstimateInput(): EstimateInput {
     optionIds: [],
     // 写真ではスマートバリューが最初からONだったので、既定でON
     discountIds: [DEFAULT_DISCOUNT_ID],
+    aupay: true,
     campaignIds: [],
     removedIncluded: [],
     residual: null,
