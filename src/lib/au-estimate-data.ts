@@ -652,6 +652,8 @@ export type Campaign = {
   tab: CampaignTab;
   /** 機種変更のときだけ選べる(MNP・新規・番号移行では出さず、金額にも入れない) */
   onlyChange?: boolean;
+  /** 対象ブランドが決まっているものだけ指定する(未指定=au・UQどちらでも出る)。適用条件に合うものだけ表示する */
+  brand?: "au" | "UQ";
   title: string;
   detail: string;
   /** 月額の実質値引き(マネ活特典)。null=訓練版では金額に反映しない */
@@ -674,7 +676,7 @@ export const CAMPAIGNS: Campaign[] = [
   { id: "cp-bike", tab: "CP(料金値引き)", title: "au自転車サポート(年間コース) 10%OFFキャンペーン", detail: "※適用条件有", monthlyBenefit: null, src: "photo" },
   { id: "cp-amazon", tab: "CP(料金値引き)", title: "Amazonプライムお試しキャンペーン", detail: "600円×最大2ヶ月 ※適用条件有", monthlyBenefit: null, src: "photo" },
   { id: "cp-denki", tab: "CP(料金値引き)", title: "auでんきポイント割引", detail: "電気代の最大5%をポイント還元(Pontaポイント付与)", monthlyBenefit: null, src: "photo" },
-  { id: "cp-tsuwa60", tab: "CP(料金値引き)", title: "通話定額割60", detail: "1,100円割引 ※適用条件有", monthlyBenefit: null, src: "photo" },
+  { id: "cp-tsuwa60", tab: "CP(料金値引き)", title: "通話定額割60", detail: "1,100円割引 ※適用条件有", monthlyBenefit: null, brand: "UQ", src: "photo" },
   { id: "cp-netflix", tab: "CP(料金値引き)", title: "Netflixおトク割", detail: "890円×最大5ヶ月 ※適用条件有", monthlyBenefit: null, src: "photo" },
   { id: "cp-start", tab: "CP(料金値引き)", title: "スマホスタート1年割", detail: "1,408円×最大12ヶ月 ※適用条件有", monthlyBenefit: null, src: "photo" },
   { id: "cp-applemusic", tab: "CP(料金値引き)", title: "Apple Music(最大3ヶ月間無料)", detail: "1,180円→0円", monthlyBenefit: null, src: "photo" },

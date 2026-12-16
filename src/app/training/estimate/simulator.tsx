@@ -35,11 +35,10 @@ type Slot = { mode: string; input: EstimateInput };
 /** 機種変更のときだけ使えるキャンペーン(ずっとauでありがとう割など)を、機変以外の区分では外す */
 /** au マネ活特典は、マネ活のプラン(マネ活2系)のときだけ出る */
 const isManePlan = (planId: string | null) => PLANS.find((p) => p.id === planId)?.kind === "moneykatsu";
-const campaignsFor = (mode: string, ids: string[], planId: string | null) =>
-  ids.filter((id) => {
-    const c = CAMPAIGNS.find((x) => x.id === id);
-    return (!c?.onlyChange || isChangeMode(mode)) && (c?.tab !== "au マネ活特典" || isManePlan(planId));
-  });
+/** キャンペーンが、いまの区分・ブランド・プランに合うか(適用条件に合うものだけ出す) */
+const campaignApplies = (c: (typeof CAMPAIGNS)[number], mode: string, planId: string | null) =>
+  (!c.onlyChange || isChangeMode(mode)) && (!c.brand || (c.brand === "UQ") === (brandOfMode(mode) === "UQ")) && (c.tab !== "au マネ活特典" || isManePlan(planId));
+const campaignsFor = (mode: string, ids: string[], planId: string | null) => ids.filter((id) => { const c = CAMPAIGNS.find((x) => x.id === id); return !!c && campaignApplies(c, mode, planId); });
 
 function effInput(s: Slot): EstimateInput {
   // 緑チェックを外した項目は、表示は残すが金額には入れない
@@ -622,7 +621,7 @@ export function EstimateSimulator() {
       )}
 
       {modal === "campaign" && (
-        <CampaignModal change={isChangeMode(slot.mode)} mane={isManePlan(input.planId)} selected={input.campaignIds} onChange={(ids) => patch({ campaignIds: ids, offIds: input.offIds.filter((k) => !k.startsWith("cp:") || ids.includes(k.slice(3))) })} onClose={() => setModal(null)} />
+        <CampaignModal mode={slot.mode} planId={input.planId} selected={input.campaignIds} onChange={(ids) => patch({ campaignIds: ids, offIds: input.offIds.filter((k) => !k.startsWith("cp:") || ids.includes(k.slice(3))) })} onClose={() => setModal(null)} />
       )}
     </main>
   );
@@ -777,7 +776,7 @@ function OptionsModal({ selected, planIncluded, allPlanIncluded, uq, onChange, o
   );
 }
 
-function CampaignModal({ change, mane, selected, onChange, onClose }: { change: boolean; mane: boolean; selected: string[]; onChange: (ids: string[]) => void; onClose: () => void }) {
+function CampaignModal({ mode, planId, selected, onChange, onClose }: { mode: string; planId: string | null; selected: string[]; onChange: (ids: string[]) => void; onClose: () => void }) {
   const [tab, setTab] = useState<CampaignTab>("CP(端末値引き)");
   const [word, setWord] = useState("");
   const [applied, setApplied] = useState("");
@@ -790,7 +789,7 @@ function CampaignModal({ change, mane, selected, onChange, onClose }: { change: 
     "au マネ活特典": "マネ活",
   };
   const q = applied.trim().toLowerCase();
-  const items = CAMPAIGNS.filter((c) => c.tab === tab && (change || !c.onlyChange) && (q === "" || `${c.title} ${c.detail}`.toLowerCase().includes(q)));
+  const items = CAMPAIGNS.filter((c) => c.tab === tab && campaignApplies(c, mode, planId) && (q === "" || `${c.title} ${c.detail}`.toLowerCase().includes(q)));
   const toggle = (id: string) => onChange(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
   return (
     <div className="fixed inset-0 z-40 overflow-y-auto bg-black/45 p-3 pt-14" onClick={onClose}>
@@ -807,7 +806,7 @@ function CampaignModal({ change, mane, selected, onChange, onClose }: { change: 
           <button type="button" onClick={() => { setWord(""); setApplied(""); }} className="mb-2 rounded-md bg-slate-100 px-6 py-3 text-[20px] text-slate-400">検索リセット</button>
         </div>
         <div className="mt-6 flex gap-3 border-b-[3px] border-[#e4572e]">
-          {CAMPAIGN_TABS.filter((t) => mane || t !== "au マネ活特典").map((t) => (
+          {CAMPAIGN_TABS.filter((t) => t !== "au マネ活特典" || isManePlan(planId)).map((t) => (
             <button
               key={t}
               type="button"
