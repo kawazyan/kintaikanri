@@ -137,12 +137,10 @@ test("割引: バリューリンク(マネ活なし)で家族割3人以上+ス�
   assert.equal(u.net, 5478);
 });
 
-test("プランに含むオプションを外すと小計が下がる(Pontaパス548円)", async () => {
-  const { strict: assert } = await import("node:assert");
-  const base = newEstimateInput("au スマホ・ケータイ MNP");
-  const a = calcUsage({ ...base, planId: "valuelink-moneykatsu2" });
-  void a;
-  const b = calcUsage({ ...base, planId: PLANS.find((p) => p.kind === "valuelink")!.id, planPriceManual: 8008 });
-  const c = calcUsage({ ...base, planId: PLANS.find((p) => p.kind === "valuelink")!.id, planPriceManual: 8008, removedIncluded: ["Pontaパス(プランに含む)"] });
+test("プランに含むオプションを外すと小計が下がる(Pontaパス548円)", () => {
+  const base = newEstimateInput();
+  const planId = PLANS.find((p) => p.kind === "valuelink")!.id;
+  const b = calcUsage({ ...base, planId, planPriceManual: 8008 });
+  const c = calcUsage({ ...base, planId, planPriceManual: 8008, removedIncluded: ["Pontaパス(プランに含む)"] });
   assert.equal((b.subtotal ?? 0) - (c.subtotal ?? 0), 548);
 });
