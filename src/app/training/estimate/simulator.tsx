@@ -51,6 +51,7 @@ export function EstimateSimulator() {
   const [slots, setSlots] = useState<Slot[]>(() => Array.from({ length: SLOT_COUNT }, freshSlot));
   const [active, setActive] = useState(0);
   const [modal, setModal] = useState<ModalKind>(null);
+  const [planFilter, setPlanFilter] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
 
   const slot = slots[active];
@@ -504,57 +505,82 @@ export function EstimateSimulator() {
         </Modal>
       )}
 
-      {modal === "plan" && (
-        <Modal title="料金プラン" onClose={() => setModal(null)} wide>
-          <div className="grid gap-3 md:grid-cols-[1.4fr_1fr]">
-            <div>
-              <p className="mb-1 text-[12px] font-black">プラン</p>
-              <div className="max-h-[48vh] space-y-1 overflow-y-auto pr-1">
-                {PLANS.filter((p) => p.brand === brandOfMode(slot.mode)).map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => patch({ planId: p.id, callOption: p.price[input.callOption] === undefined ? "オプション無し" : input.callOption, planPriceManual: null, removedIncluded: [], discountIds: input.discountIds.filter((id) => discountsFor(p).some((d) => d.id === id)) })}
-                    className={`flex w-full items-center gap-2 rounded border px-2 py-2 text-left text-[12px] font-bold ${input.planId === p.id ? "border-emerald-500 bg-emerald-50" : "border-slate-300 bg-white"}`}
-                  >
-                    <span className={`h-4 w-4 shrink-0 rounded-full border-2 ${input.planId === p.id ? "border-emerald-600 bg-emerald-600 shadow-[inset_0_0_0_2px_#fff]" : "border-slate-400"}`} />
-                    {p.name}
-                  </button>
-                ))}
+      {modal === "plan" && (() => {
+        const brand = brandOfMode(slot.mode);
+        const plans = PLANS.filter((p) => p.brand === brand);
+        const filter = planFilter ?? plan?.name ?? "すべて";
+        const shown = filter === "すべて" ? plans : plans.filter((p) => p.name === filter);
+        const callList = CALL_OPTIONS.filter((c) => (plan ? plan.price[c] !== undefined : AU_CALL_OPTIONS.includes(c as (typeof AU_CALL_OPTIONS)[number])));
+        const close = () => { setPlanFilter(null); setModal(null); };
+        const radio = (on: boolean) => (
+          <span className={`block h-[26px] w-[26px] shrink-0 rounded-full border-2 ${on ? "border-[#3d6b1f] bg-[#3d6b1f] shadow-[inset_0_0_0_4px_#e3f4e3]" : "border-slate-400 bg-white"}`} />
+        );
+        const card = (on: boolean) => `relative flex min-h-[72px] w-full items-center justify-center rounded-md border px-14 py-3 text-center text-[21px] ${on ? "border-[#8cc79a] bg-[#d9f1dc]" : "border-slate-400 bg-white"}`;
+        const callPrice = plan ? plan.price[input.callOption] : null;
+        return (
+          <div className="fixed inset-0 z-40 overflow-y-auto bg-black/45 p-3 pt-14" onClick={close}>
+            <div className="mx-auto w-full max-w-[1480px] rounded-[28px] bg-gradient-to-b from-white to-slate-100 px-10 pb-10 pt-8 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+              <h3 className="flex flex-wrap items-baseline gap-x-8 text-[30px] font-bold">
+                <span>料金プラン</span>
+                {plan && <span className="font-medium">{plan.name}{input.callOption !== "オプション無し" ? `/${input.callOption}` : ""}</span>}
+                {plan && <span className="font-medium tabular-nums">{callPrice != null ? yen(callPrice) : "-円"}</span>}
+              </h3>
+              <div className="mt-6 pl-[170px]">
+                <select
+                  value={filter}
+                  onChange={(e) => setPlanFilter(e.target.value)}
+                  className="h-[66px] w-full max-w-[780px] rounded-md border border-slate-400 bg-white px-5 text-[22px]"
+                >
+                  <option value="すべて">すべて</option>
+                  {plans.map((p) => <option key={p.id} value={p.name}>{p.name}</option>)}
+                </select>
               </div>
-            </div>
-            <div>
-              <p className="mb-1 text-[12px] font-black">通話オプション({brandOfMode(slot.mode)})</p>
-              <div className="space-y-1">
-                {CALL_OPTIONS.filter((c) => (plan ? plan.price[c] !== undefined : AU_CALL_OPTIONS.includes(c as (typeof AU_CALL_OPTIONS)[number]))).map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => patch({ callOption: c })}
-                    className={`flex w-full items-center gap-2 rounded border px-2 py-2 text-left text-[12px] font-bold ${input.callOption === c ? "border-emerald-500 bg-emerald-50" : "border-slate-300 bg-white"}`}
-                  >
-                    <span className={`h-4 w-4 shrink-0 rounded-full border-2 ${input.callOption === c ? "border-emerald-600 bg-emerald-600 shadow-[inset_0_0_0_2px_#fff]" : "border-slate-400"}`} />
-                    {c}
-                  </button>
-                ))}
+              <p className="mt-8 text-[22px] font-bold">プラン</p>
+              <div className="mt-3 grid gap-4 pl-8 md:grid-cols-3">
+                {shown.map((p) => {
+                  const on = input.planId === p.id;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => patch({ planId: p.id, callOption: p.price[input.callOption] === undefined ? "オプション無し" : input.callOption, planPriceManual: null, removedIncluded: [], discountIds: input.discountIds.filter((id) => discountsFor(p).some((d) => d.id === id)) })}
+                      className={card(on)}
+                    >
+                      <span className="absolute left-5 top-1/2 flex h-[26px] w-[26px] -translate-y-1/2">{radio(on)}</span>
+                      {p.name}
+                    </button>
+                  );
+                })}
               </div>
-              {plan && (
-                <div className="mt-3 rounded-lg bg-slate-100 p-2 text-[12px]">
-                  <p className="font-black">{plan.name}{input.callOption !== "オプション無し" ? `/${input.callOption}` : ""}</p>
-                  {plan.price[input.callOption] != null ? (
-                    <p className="mt-1 text-lg font-black tabular-nums">{yen(plan.price[input.callOption]!)}</p>
-                  ) : (
-                    <div className="mt-1">
-                      <p className="text-[10px] font-bold text-amber-700">この組み合わせの月額は未登録です。実機の画面を見て入力してください。</p>
-                      <Field label="月額(円)" value={input.planPriceManual} onChange={(v) => patch({ planPriceManual: v })} />
-                    </div>
-                  )}
+              <p className="mt-8 text-[22px] font-bold">オプション</p>
+              <p className="mt-3 pl-8 text-[22px] font-bold">通話オプション({brand})</p>
+              <div className="mt-3 grid gap-4 pl-8 md:grid-cols-3">
+                {callList.map((c) => {
+                  const on = input.callOption === c;
+                  return (
+                    <button key={c} type="button" onClick={() => patch({ callOption: c })} className={card(on)}>
+                      <span className="absolute left-5 top-1/2 flex h-[26px] w-[26px] -translate-y-1/2">{radio(on)}</span>
+                      {c}
+                    </button>
+                  );
+                })}
+              </div>
+              {plan && callPrice == null && (
+                <div className="mt-5 max-w-[520px] pl-8">
+                  <p className="text-[16px] font-bold text-amber-700">この組み合わせの月額は未登録です。実機の画面を見て入力してください。</p>
+                  <Field label="月額(円)" value={input.planPriceManual} onChange={(v) => patch({ planPriceManual: v })} />
                 </div>
               )}
+              <div className="mt-8 border-t border-slate-300 pt-8">
+                <div className="flex flex-wrap justify-center gap-10">
+                  <button type="button" onClick={close} className="flex h-[78px] w-[340px] items-center justify-center gap-6 rounded-md bg-[#0b5fc4] text-[26px] font-bold text-white shadow"><span>‹</span>キャンセル</button>
+                  <button type="button" onClick={close} className="flex h-[78px] w-[340px] items-center justify-center gap-6 rounded-md bg-[#e4572e] text-[26px] font-bold text-white shadow"><span>›</span>決定</button>
+                </div>
+              </div>
             </div>
           </div>
-        </Modal>
-      )}
+        );
+      })()}
 
       {modal === "options" && (
         <OptionsModal
