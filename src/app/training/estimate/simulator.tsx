@@ -3,7 +3,7 @@
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
-import { BarChart3, X, ChevronDown, ChevronLeft, ClipboardPlus, Copy, CloudDownload, CloudUpload, FileText, Grip, HelpCircle, Link2, ListChecks, Pencil, RotateCcw, Search, Smartphone, SquareDashed } from "lucide-react";
+import { BarChart3, X, ChevronDown, ChevronLeft, ClipboardPlus, Copy, CloudDownload, CloudUpload, FileText, Grip, HelpCircle, Link2, ListChecks, Pencil, RotateCcw, PlayCircle, Search, Smartphone, SquareDashed } from "lucide-react";
 import {
   AU_CALL_OPTIONS,
   CALL_OPTIONS,
@@ -92,6 +92,7 @@ function EstimateSimulatorInner({ standalone = false }: { standalone?: boolean }
   const [modal, setModal] = useState<ModalKind>(null);
   const [planFilter, setPlanFilter] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
+  const [howto, setHowto] = useState(false);
   useEffect(() => {
     try {
       sessionStorage.setItem(STORE_KEY, JSON.stringify({ slots, active }));
@@ -148,6 +149,35 @@ function EstimateSimulatorInner({ standalone = false }: { standalone?: boolean }
         <span className="shrink-0 whitespace-nowrap rounded bg-amber-400 px-1.5 py-0.5 text-[12px] font-black text-slate-900">訓練用</span>
         <span className="min-w-0 md:truncate">実際のシステムではありません。入力内容はこのブラウザ内だけで保持され、ブラウザを閉じると消えます。</span>
       </div>
+
+      <div className="flex justify-end px-2 pt-2 md:px-[14.4px]">
+        <button type="button" onClick={() => setHowto(true)} className="flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[#0b5fc4] px-4 py-2 text-[16px] font-bold text-white shadow-sm active:brightness-90 md:w-auto">
+          <PlayCircle size={22} />使い方説明動画を見る
+        </button>
+      </div>
+      {howto && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3" onClick={() => setHowto(false)}>
+          <div className="w-full max-w-[860px] rounded-2xl bg-white p-3 shadow-2xl md:p-5" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <p className="text-[18px] font-black text-slate-900">使い方説明動画(冒頭のみ)</p>
+              <button type="button" aria-label="閉じる" onClick={() => setHowto(false)} className="rounded-md bg-slate-200 p-1.5 text-slate-700"><X size={20} /></button>
+            </div>
+            <video
+              src="/training/estimate-howto-preview.mp4"
+              poster="/training/estimate-howto-poster.jpg"
+              controls
+              playsInline
+              preload="metadata"
+              controlsList="nodownload noplaybackrate noremoteplayback"
+              disablePictureInPicture
+              disableRemotePlayback
+              onContextMenu={(e) => e.preventDefault()}
+              className="aspect-video w-full rounded-lg bg-black"
+            />
+            <p className="mt-2 text-[14px] font-normal text-slate-600">ここでご覧いただけるのは冒頭のみです。続きは、システムをご利用いただいた後にご覧いただけます。</p>
+          </div>
+        </div>
+      )}
 
       <div className="pb-2 pl-2 pr-2 pt-[4.8px] md:pl-[26.4px] md:pr-[14.4px]">
         {/* タイトル行 */}
