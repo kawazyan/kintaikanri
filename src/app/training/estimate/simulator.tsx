@@ -414,7 +414,7 @@ export function EstimateSimulator() {
                 <div>
                   <p className="text-[16.8px] font-black text-[#a01637]">月々のお支払い額</p>
                   <p className="text-right text-[15px]">小計 {result.usage.subtotal != null ? `${result.usage.subtotal.toLocaleString("ja-JP")} 円` : "- 円"}{result.usage.benefit > 0 ? ` ▲${result.usage.benefit.toLocaleString("ja-JP")} 円 お得` : ""}</p>
-                  <p className="text-right text-red-600"><span className="mr-2 text-[16.8px] font-bold">実質</span><span className="text-[40.8px] font-bold tabular-nums">{result.usage.net != null ? result.usage.net.toLocaleString("ja-JP") : "-"}</span> <span className="text-[18px] font-bold">円</span></p>
+                  <p className="text-right text-red-600">{result.usage.mane && <span className="mr-2 text-[16.8px] font-bold">実質</span>}<span className="text-[40.8px] font-bold tabular-nums">{result.usage.net != null ? result.usage.net.toLocaleString("ja-JP") : "-"}</span> <span className="text-[18px] font-bold">円</span></p>
                 </div>
               </div>
             </div>
@@ -451,7 +451,7 @@ export function EstimateSimulator() {
             <div className="bg-[#f7d6d6] px-3 py-2.5">
               <p className="text-[16.8px] font-black text-[#a01637]">月々のお支払い目安額</p>
               <p className="mt-1 text-right text-red-600">
-                <span className="mr-2 text-[16.8px] font-bold">実質</span>
+                {result.usage.mane && <span className="mr-2 text-[16.8px] font-bold">実質</span>}
                 <span className="text-[50.4px] font-bold leading-none tabular-nums">{result.monthlyTotal != null ? result.monthlyTotal.toLocaleString("ja-JP") : "-"}</span>
                 <span className="ml-1 text-[19.2px] font-bold">円〜</span>
               </p>
@@ -650,7 +650,7 @@ function OptionChip({ name, price, on = true, onToggle }: { name: string; price:
     <li className={`flex items-center gap-3 py-1.5 text-[18px] ${on ? "" : "text-slate-400"}`}>
       <button type="button" disabled={!onToggle} onClick={onToggle} className={`flex h-6 w-6 shrink-0 items-center justify-center rounded text-[18px] ${on ? "bg-[#0a9b5c] text-white" : "border-2 border-slate-400 bg-white"}`}>{on ? "✓" : ""}</button>
       <span className="min-w-0 flex-1 leading-tight">{name}</span>
-      <span className={`shrink-0 tabular-nums ${on ? "text-slate-500" : "font-bold text-red-600"}`}>{price}</span>
+      <span className={`shrink-0 tabular-nums ${on || price === "0円" ? "text-slate-500" : "font-bold text-red-600"}`}>{price}</span>
     </li>
   );
 }

@@ -137,12 +137,19 @@ test("割引: バリューリンク(マネ活なし)で家族割3人以上+ス�
   assert.equal(u.net, 5478);
 });
 
-test("プランに含むオプションを外すと小計が下がる(Pontaパス548円)", () => {
+test("バリューリンクでPontaパスを外しても小計は下がらない(実機の確認)", () => {
   const base = newEstimateInput();
   const planId = PLANS.find((p) => p.kind === "valuelink")!.id;
   const b = calcUsage({ ...base, planId, planPriceManual: 8008 });
   const c = calcUsage({ ...base, planId, planPriceManual: 8008, removedIncluded: ["Pontaパス(プランに含む)"] });
-  assert.equal((b.subtotal ?? 0) - (c.subtotal ?? 0), 548);
+  assert.equal(b.subtotal, c.subtotal);
+});
+
+test("マネ活特典を選んだときだけ mane=true(画面で「実質」と表示)", () => {
+  const base = newEstimateInput();
+  const planId = "valuelink-moneykatsu2";
+  assert.equal(calcUsage({ ...base, planId }).mane, false);
+  assert.equal(calcUsage({ ...base, planId, campaignIds: ["mane-tsushin"] }).mane, true);
 });
 
 test("シニアバリュー: 4,048円 −1,100円 −220円 = 2,728円(au公式の料金例)", () => {

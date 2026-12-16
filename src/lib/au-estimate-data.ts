@@ -321,11 +321,11 @@ const VALUELINK_INCLUDED = [
 
 /**
  * プランに含むオプションを外したときに、月額から下がる額。
- * Pontaパスだけ、単体の月額548円(au公式・報道で確認)を入れている。実機で外したときの減額が同額かは未確認。
- * それ以外は金額が確認できていないため null(外しても金額は変わらない)。
+ * バリューリンク/バリューリンクマネ活では、Pontaパスを外しても月額は下がらない(カワジャン氏が実機で確認)。
+ * 他のオプションも下がる額が確認できていないため、すべて null(外しても金額は変わらない)。
  */
 export const INCLUDED_REMOVAL: Record<string, number | null> = {
-  "Pontaパス(プランに含む)": 548,
+  "Pontaパス(プランに含む)": null,
   "au Starlink Direct(プランに含む)": null,
   "au 5G Fast Lane(プランに含む)": null,
   "au 海外放題 毎月15日分無料(プランに含む)": null,

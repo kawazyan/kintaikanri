@@ -111,8 +111,10 @@ export type UsageResult = {
   subtotal: number | null;
   /** お得額(割引サービス+マネ活特典など) */
   benefit: number;
-  /** 実質の月額利用料 */
+  /** 月額利用料(割引・マネ活特典を引いた額)。マネ活特典を選んだときだけ「実質」として表示する */
   net: number | null;
+  /** マネ活特典を1つでも選んでいる(=画面の金額を「実質」と表示する) */
+  mane: boolean;
 };
 
 export function calcUsage(input: Pick<EstimateInput, "planId" | "callOption" | "planPriceManual" | "optionIds" | "discountIds" | "campaignIds" | "removedIncluded" | "aupay">): UsageResult {
@@ -136,6 +138,7 @@ export function calcUsage(input: Pick<EstimateInput, "planId" | "callOption" | "
     subtotal,
     benefit,
     net: subtotal == null ? null : subtotal - benefit,
+    mane: hasMane,
   };
 }
 
