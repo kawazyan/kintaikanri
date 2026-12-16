@@ -177,7 +177,7 @@ export function EstimateSimulator() {
                     </div>
                     {(() => {
                       const d = DEVICES.find((x): x is Device => "name" in x && x.name === input.deviceName);
-                      return d?.asOf && d.price === input.price ? <p className="text-[10px] font-bold text-slate-500">公式価格表({d.asOf})の金額です。実機と違う場合は直接入力してください。</p> : null;
+                      return d?.asOf && d.price === input.price ? <p className="text-[10px] font-bold text-slate-500">{d.src === "official" ? `公式価格表(${d.asOf})の金額です。` : `他サイト掲載の${d.asOf}の価格です(公式で再確認できていません)。`}実機と違う場合は直接入力してください。</p> : null;
                     })()}
                     {input.deviceName && !result.device && input.price != null && (
                       <p className="text-[10px] font-bold text-amber-700">この機種の「{slot.mode.replace("auスマホ・ケータイ ", "").replace("※スマートウォッチ含", "")}」の最終回支払金額は未確認です。「分割支払金入力」で最終回支払金額を入力してください。</p>
