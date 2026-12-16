@@ -90,29 +90,29 @@ export function EstimateSimulator() {
   };
 
   return (
-    <main className="min-h-screen bg-white pb-10 text-[14px] font-bold text-slate-900">
+    <main className="min-h-screen bg-white pb-10 text-[16.8px] font-bold text-slate-900" style={{ "--spacing": "0.3rem" } as React.CSSProperties}>
       {/* 訓練用であることの表示(常に出す) */}
-      <div className="sticky top-0 z-30 flex items-center gap-2 bg-slate-900 px-3 py-2 text-[12px] font-bold text-white">
-        <Link href="/menu" className="flex items-center gap-1 rounded-md bg-white/10 px-2 py-1"><ChevronLeft size={14} />戻る</Link>
-        <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-black text-slate-900">訓練用</span>
+      <div className="sticky top-0 z-30 flex items-center gap-2 bg-slate-900 px-3 py-2 text-[14.4px] font-bold text-white">
+        <Link href="/menu" className="flex items-center gap-1 rounded-md bg-white/10 px-2 py-1"><ChevronLeft size={17} />戻る</Link>
+        <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[12px] font-black text-slate-900">訓練用</span>
         <span className="truncate">実際のシステムではありません。入力内容は保存されません。</span>
       </div>
 
-      <div className="mx-auto max-w-[1400px] px-2 pt-2">
+      <div className="pb-2 pl-[26.4px] pr-[14.4px] pt-[4.8px]">
         {/* タイトル行 */}
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="mr-auto text-[28px] font-black tracking-tight">お支払い目安額</h1>
+        <div className="flex h-[42px] items-center gap-[12px]">
+          <h1 className="mr-auto text-[30px] font-black leading-none tracking-tight">お支払い目安額</h1>
           <ToolBtn icon={Link2} label="回線紐づけ" disabled />
           <ToolBtn icon={FileText} label="お支払い目安額(固定)" disabled />
           <ToolBtn icon={ListChecks} label="サマリ表示" disabled badge={1} />
           <ToolBtn icon={ClipboardPlus} label="補助帳票" disabled badge={1} />
           <ToolBtn icon={Pencil} label="お申し込み" disabled />
         </div>
-        {notice && <p className="mt-1 text-right text-[12px] font-bold text-emerald-700">{notice}</p>}
+        {notice && <p className="mt-1 text-right text-[14.4px] font-bold text-emerald-700">{notice}</p>}
 
         {/* タブ行(5枠)+ コピー・アイコン群。下は赤い線 */}
-        <div className="mt-2 flex items-end gap-1.5 border-b-[3px] border-red-500">
-          <div className="grid flex-1 grid-cols-5 gap-1.5">
+        <div className="mt-[8.4px] flex items-end border-b-[3.6px] border-red-500">
+          <div className="grid flex-1 grid-cols-5 gap-x-[8.4px]">
             {slots.map((s, i) => {
               const r = tabTotal(s);
               const on = i === active;
@@ -121,18 +121,18 @@ export function EstimateSimulator() {
                   key={i}
                   type="button"
                   onClick={() => { setActive(i); setNotice(""); }}
-                  className={`flex min-h-[64px] items-center gap-2 rounded-t-lg border-2 border-b-0 px-2 py-1.5 ${on ? "border-red-500 bg-white" : "border-transparent bg-[#d3d5d8]"}`}
+                  className={`flex h-[61.2px] items-center gap-2 rounded-t-lg border-2 border-b-0 px-2 py-1.5 ${on ? "border-red-500 bg-white" : "border-transparent bg-[#d3d5d8]"}`}
                 >
-                  <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded border-2 text-[14px] ${on ? "border-red-500 bg-white text-red-500" : "border-slate-400 bg-white"}`}>{on ? "✓" : ""}</span>
+                  <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded border-2 text-[16.8px] ${on ? "border-red-500 bg-white text-red-500" : "border-slate-400 bg-white"}`}>{on ? "✓" : ""}</span>
                   <span className={`min-w-0 flex-1 text-center leading-tight ${on ? "text-red-600" : "text-slate-900"}`}>
-                    {r ? <span className="block text-[12px] font-bold">{s.mode}</span> : null}
-                    <span className={`block text-[15px] ${on ? "font-bold" : ""}`}>{r?.monthlyTotal != null ? yen(r.monthlyTotal) : "-円"}</span>
+                    {r ? <span className="block text-[14.4px] font-bold">{s.mode}</span> : null}
+                    <span className={`block text-[18px] ${on ? "font-bold" : ""}`}>{r?.monthlyTotal != null ? yen(r.monthlyTotal) : "-円"}</span>
                   </span>
                 </button>
               );
             })}
           </div>
-          <div className="flex shrink-0 items-center gap-1.5 pb-1.5">
+          <div className="ml-[27.6px] flex shrink-0 items-center gap-[6px] pb-[3.6px]">
             <ToolBtn icon={Copy} label="コピー" onClick={copyToNext} />
             <IconBtn icon={CloudUpload} />
             <IconBtn icon={CloudDownload} />
@@ -143,67 +143,63 @@ export function EstimateSimulator() {
           </div>
         </div>
 
-        <div className="mt-1.5 grid gap-1.5 lg:grid-cols-[1.02fr_1fr_.96fr]">
+        <div className="mt-[1.2px] grid gap-[13.2px] lg:grid-cols-[minmax(0,518fr)_minmax(0,523fr)_minmax(0,403fr)]">
           {/* ================= 左: 端末料金 ================= */}
           <section className="relative flex flex-col bg-[#cbe7f4]">
-            <span aria-hidden className="absolute -left-[22px] top-40 hidden rounded-l bg-slate-300 px-1 py-2 text-[10px] font-bold text-slate-800 [writing-mode:vertical-rl] xl:block">ご説明コンテンツ</span>
-            <div className="flex items-center gap-2 px-2 py-2.5">
-              <h2 className="shrink-0 text-[18px] font-black">端末料金</h2>
-              <Select value={slot.mode} onChange={setMode} className="min-w-0 flex-1 !border-2 !border-sky-500 text-[13px]">
+            <span aria-hidden className="absolute -left-[26.4px] top-40 hidden rounded-l bg-slate-300 px-1 py-2 text-[12px] font-bold text-slate-800 [writing-mode:vertical-rl] xl:block">ご説明コンテンツ</span>
+            <div className="flex h-[62.4px] items-center gap-2 px-2">
+              <h2 className="shrink-0 text-[21.6px] font-black">端末料金</h2>
+              <Select value={slot.mode} onChange={setMode} className="min-w-0 flex-1 !border-2 !border-sky-500 text-[15.6px]">
                 {DEVICE_MODES.map((m) => <option key={m} value={m}>{m}</option>)}
               </Select>
               <GrayBtn disabled>機種比較</GrayBtn>
             </div>
 
-            <div className="flex flex-1 flex-col bg-[#e5f3fa] px-3 pb-2 pt-3">
+            <div className="flex flex-1 flex-col bg-[#e5f3fa] px-[21px] pb-2 pt-2">
               {!supported ? (
-                <p className="rounded-lg bg-white/80 p-4 text-[13px] font-bold leading-relaxed text-slate-800">
+                <p className="rounded-lg bg-white/80 p-4 text-[15.6px] font-bold leading-relaxed text-slate-800">
                   この区分は訓練版では未対応です。<br />「auスマホ・ケータイ」「UQスマホ」の機変・MNP・新規・番号移行を選ぶと練習できます。
                 </p>
               ) : (
                 <>
                   <div className="flex items-start gap-3">
-                    <span className="flex h-[74px] w-[64px] shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#5b2a43] to-[#1b1220] text-white/80"><Smartphone size={34} /></span>
+                    <span className="flex h-[88.8px] w-[76.8px] shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#5b2a43] to-[#1b1220] text-white/80"><Smartphone size={41} /></span>
                     <div className="min-w-0 flex-1 space-y-2">
-                      <Select value={input.deviceName} onChange={onDevice} className="w-full !py-2.5 text-[17px] !font-bold">
+                      <Select value={input.deviceName} onChange={onDevice} className="w-full !py-1.5 text-[20.4px] !font-bold">
                         <option value="">ー選択してくださいー</option>
                         {devicesFor(slot.mode).map((d, i) =>
                           "header" in d ? <option key={i} disabled>{`――${d.header}――`}</option> : <option key={d.name} value={d.name}>{d.name}</option>,
                         )}
                       </Select>
                       <div className="flex items-center gap-2">
-                        <span className="shrink-0 text-[14px] font-bold">販売価格</span>
+                        <span className="shrink-0 text-[16.8px] font-bold">販売価格</span>
                         <div className="flex min-w-0 flex-1 items-center overflow-hidden rounded border border-slate-400 bg-white">
-                          <span className="flex h-10 w-10 shrink-0 items-center justify-center border-r border-slate-300 bg-slate-200 text-slate-500"><Grip size={16} /></span>
+                          <span className="flex h-[47px] w-[41px] shrink-0 items-center justify-center border-r border-slate-300 bg-slate-200 text-slate-500"><Grip size={19} /></span>
                           <input
                             inputMode="numeric"
                             placeholder="-"
                             value={input.price == null ? "" : input.price.toLocaleString("ja-JP")}
                             onChange={(e) => patch({ price: parseYen(e.target.value) })}
-                            className="min-w-0 flex-1 px-2 py-2 text-right text-[20px] font-bold tabular-nums outline-none"
+                            className="min-w-0 flex-1 px-2 py-0 text-right text-[24px] font-bold tabular-nums outline-none"
                           />
-                          <span className="pr-2 text-[14px]">円</span>
+                          <span className="pr-2 text-[16.8px]">円</span>
                         </div>
                       </div>
                     </div>
                   </div>
-                  {(() => {
-                    const d = findDevice(slot.mode, input.deviceName);
-                    return d?.asOf && d.price === input.price ? <p className="mt-1 text-[10px] font-bold text-slate-500">{d.src === "official" ? `公式価格表(${d.asOf})の金額です。` : `他サイト掲載の${d.asOf}の価格です(公式で再確認できていません)。`}実機と違う場合は直接入力してください。</p> : null;
-                  })()}
                   {input.deviceName && !result.device && input.price != null && (
-                    <p className="mt-1 text-[11px] font-bold text-amber-700">この機種の「{slot.mode.replace("auスマホ・ケータイ ", "").replace("UQスマホ ", "").replace("※スマートウォッチ含", "")}」の最終回支払金額は未確認です。「分割支払金入力」で最終回支払金額を入力してください。</p>
+                    <p className="mt-1 text-[13.2px] font-bold text-amber-700">この機種の「{slot.mode.replace("auスマホ・ケータイ ", "").replace("UQスマホ ", "").replace("※スマートウォッチ含", "")}」の最終回支払金額は未確認です。「分割支払金入力」で最終回支払金額を入力してください。</p>
                   )}
                   {input.deviceName && findDevice(slot.mode, input.deviceName)?.price == null && (
-                    <p className="mt-1 text-[11px] font-bold text-amber-700">この機種の価格は未登録です。実機の画面を見て販売価格を入力してください。</p>
+                    <p className="mt-1 text-[13.2px] font-bold text-amber-700">この機種の価格は未登録です。実機の画面を見て販売価格を入力してください。</p>
                   )}
 
                   {/* 割引内訳 */}
                   <div className="mt-3 border-t border-slate-300 pt-2">
-                    <b className="text-[15px] text-[#0b4a73]">割引内訳</b>
+                    <b className="text-[18px] text-[#0b4a73]">割引内訳</b>
                     <div className="mt-1.5 flex items-start justify-between gap-2">
                       <GrayBtn onClick={() => setModal("discount")}>割引内訳入力</GrayBtn>
-                      <div className="w-[48%] space-y-1 text-[14px]">
+                      <div className="w-[48%] space-y-1 text-[16.8px]">
                         <p className="flex justify-between"><span>店頭値引き</span><span className="tabular-nums">{input.storeDiscount.toLocaleString("ja-JP")} 円</span></p>
                         <p className="flex justify-between"><span>ポイント値引き</span><span className="tabular-nums">{input.pointDiscount.toLocaleString("ja-JP")} 円</span></p>
                       </div>
@@ -213,21 +209,21 @@ export function EstimateSimulator() {
                   {/* 分割支払金 */}
                   <div className="mt-3 border-t border-slate-300 pt-2">
                     <div className="flex items-center justify-between">
-                      <b className="text-[15px] text-[#0b4a73]">分割支払金</b>
-                      <span className="text-[19px] tabular-nums">{device ? input.price?.toLocaleString("ja-JP") : "-"} <span className="text-[14px]">円</span></span>
+                      <b className="text-[18px] text-[#0b4a73]">分割支払金</b>
+                      <span className="text-[22.8px] tabular-nums">{device ? input.price?.toLocaleString("ja-JP") : "-"} <span className="text-[16.8px]">円</span></span>
                     </div>
                     <div className="mt-1.5"><GrayBtn onClick={() => setModal("payment")}>分割支払金入力</GrayBtn></div>
                     <div className="mt-2 flex gap-2">
-                      <span className="flex items-center gap-3 rounded border border-slate-400 bg-white px-3 py-1.5 text-[17px]">{input.program === "スマトク+" ? "24回" : input.count === 0 ? "一括" : `${input.count}回`}<ChevronDown size={15} /></span>
-                      <span className="flex items-center gap-3 rounded border border-slate-400 bg-white px-3 py-1.5 text-[17px]">{input.program}<ChevronDown size={15} /></span>
+                      <span className="flex items-center gap-3 rounded border border-slate-400 bg-white px-3 py-1.5 text-[20.4px]">{input.program === "スマトク+" ? "24回" : input.count === 0 ? "一括" : `${input.count}回`}<ChevronDown size={18} /></span>
+                      <span className="flex items-center gap-3 rounded border border-slate-400 bg-white px-3 py-1.5 text-[20.4px]">{input.program}<ChevronDown size={18} /></span>
                     </div>
-                    <div className="mt-1 text-right text-[14px] leading-[1.55]">
+                    <div className="mt-1 text-right text-[16.8px] leading-[1.55]">
                       {device ? (
                         <>
                           <p>初回 {yen(device.firstPayment)}　月々 {yen(device.monthlyPayment)}</p>
                           {device.finalPayment > 0 && <p>最終回支払金額 {yen(device.finalPayment)}　延長回数 {device.extCount}回</p>}
                           {device.extCount > 0 && <p>延長後初回 {yen(device.extFirst)}　延長後月々 {yen(device.extMonthly)}</p>}
-                          {input.program === "スマトク+" && <p className="text-[12.5px]">※特典利用料最大2.2万円発生する可能性があります。</p>}
+                          {input.program === "スマトク+" && <p className="text-[15px]">※特典利用料最大2.2万円発生する可能性があります。</p>}
                         </>
                       ) : (
                         <p>初回 -円　月々 -円　最終回支払金額 -円　延長回数 -回</p>
@@ -238,12 +234,12 @@ export function EstimateSimulator() {
                   {/* 実質負担金 */}
                   <div className="mt-2 flex items-start justify-between gap-2 border-t border-slate-300 pt-2">
                     <div>
-                      <p className="text-[15px] font-black text-[#0b4a73]">実質負担金</p>
-                      <p className="text-[12px]">(ポイント値引き含む)</p>
+                      <p className="text-[18px] font-black text-[#0b4a73]">実質負担金</p>
+                      <p className="text-[14.4px]">(ポイント値引き含む)</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-[22px] font-bold tabular-nums">{device ? device.netBurden.toLocaleString("ja-JP") : "-"} <span className="text-[14px] font-bold">円</span></p>
-                      {device && device.saving > 0 && <p className="text-[17px] font-bold tabular-nums text-red-600">{device.saving.toLocaleString("ja-JP")} <span className="text-[13px] font-bold">円 お得</span></p>}
+                      <p className="text-[26.4px] font-bold tabular-nums">{device ? device.netBurden.toLocaleString("ja-JP") : "-"} <span className="text-[16.8px] font-bold">円</span></p>
+                      {device && device.saving > 0 && <p className="text-[20.4px] font-bold tabular-nums text-red-600">{device.saving.toLocaleString("ja-JP")} <span className="text-[15.6px] font-bold">円 お得</span></p>}
                     </div>
                   </div>
                 </>
@@ -253,46 +249,46 @@ export function EstimateSimulator() {
             {/* 青いフッター */}
             <div className="grid grid-cols-2 gap-px bg-white/70 text-[#0b4a73]">
               <div className="bg-[#bde3f6] px-3 py-2">
-                <p className="text-[14px] font-black">店頭お支払い額</p>
-                <p className="text-right text-red-600"><span className="text-[34px] font-bold tabular-nums">{device ? device.storeNow.toLocaleString("ja-JP") : "-"}</span> <span className="text-[16px] font-bold">円</span></p>
-                <p className="text-[11px] text-slate-900">(初回のみ{device ? yen(device.firstPayment) : "-円"}{device && device.finalPayment ? `/最終回支払金額${yen(device.finalPayment)}` : ""})</p>
+                <p className="text-[16.8px] font-black">店頭お支払い額</p>
+                <p className="text-right text-red-600"><span className="text-[40.8px] font-bold tabular-nums">{device ? device.storeNow.toLocaleString("ja-JP") : "-"}</span> <span className="text-[19.2px] font-bold">円</span></p>
+                <p className="text-[13.2px] text-slate-900">(初回のみ{device ? yen(device.firstPayment) : "-円"}{device && device.finalPayment ? `/最終回支払金額${yen(device.finalPayment)}` : ""})</p>
               </div>
               <div className="bg-[#bde3f6] px-3 py-2">
-                <p className="text-[14px] font-black">{device && device.count > 1 ? `2〜${device.count - (device.finalPayment ? 1 : 0)}回のお支払い額` : "月々のお支払い額"}</p>
-                <p className="text-right text-red-600"><span className="text-[34px] font-bold tabular-nums">{device ? device.monthlyPayment.toLocaleString("ja-JP") : "-"}</span> <span className="text-[16px] font-bold">円</span></p>
+                <p className="text-[16.8px] font-black">{device && device.count > 1 ? `2〜${device.count - (device.finalPayment ? 1 : 0)}回のお支払い額` : "月々のお支払い額"}</p>
+                <p className="text-right text-red-600"><span className="text-[40.8px] font-bold tabular-nums">{device ? device.monthlyPayment.toLocaleString("ja-JP") : "-"}</span> <span className="text-[19.2px] font-bold">円</span></p>
               </div>
             </div>
           </section>
 
           {/* ================= 中: 月々のご利用料金 ================= */}
           <section className="flex flex-col bg-[#f8dde2]">
-            <h2 className="px-3 py-3 text-[18px] font-black text-[#a01637]">月々のご利用料金</h2>
+            <h2 className="flex h-[57.6px] items-center px-3 text-[21.6px] font-black text-[#a01637]">月々のご利用料金</h2>
             <div className="flex flex-1 flex-col gap-1.5 px-1.5 pb-1.5">
-              <div className="space-y-2 bg-white p-3">
+              <div className="space-y-2.5 bg-white px-2.5 pb-2.5 pt-3">
                 <div className="flex items-center gap-2">
-                  <span className="w-[120px] shrink-0 text-[14px]">基本パック</span>
-                  <div className="flex min-h-10 flex-1 items-center justify-between rounded border border-slate-400 bg-white px-3 py-2 text-[16px]">{plan ? plan.name : ""}<ChevronDown size={16} /></div>
+                  <span className="w-[144px] shrink-0 text-[16.8px]">基本パック</span>
+                  <div className="flex min-h-[43px] flex-1 items-center justify-between rounded border border-slate-400 bg-white px-3 py-0 text-[19.2px]">{plan ? plan.name : ""}<ChevronDown size={19} /></div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <b className="w-[120px] shrink-0 text-[14px]">料金プラン</b>
-                  <GrayBtn onClick={() => setModal("plan")} className="min-h-11 flex-1 text-left text-[15px] leading-tight">{plan ? `${plan.name}${input.callOption !== "オプション無し" ? `${input.callOption}` : ""}` : <span className="text-slate-500">料金プランを選択</span>}</GrayBtn>
+                  <b className="w-[144px] shrink-0 text-[16.8px]">料金プラン</b>
+                  <GrayBtn onClick={() => setModal("plan")} className="min-h-[55px] flex-1 !py-1 text-left text-[18px] leading-tight">{plan ? `${plan.name}${input.callOption !== "オプション無し" ? `${input.callOption}` : ""}` : <span className="text-slate-500">料金プランを選択</span>}</GrayBtn>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="w-[120px] shrink-0 text-[13px] leading-tight">インターネット<br />接続サービス</span>
-                  <GrayBtn disabled className="min-h-11 flex-1 text-left text-[15px]">{plan && plan.brand === "au" ? "5G NET (料金プランに含む)" : ""}</GrayBtn>
+                  <span className="w-[144px] shrink-0 text-[15.6px] leading-tight">インターネット<br />接続サービス</span>
+                  <GrayBtn disabled className="min-h-[45px] flex-1 !py-1 text-left text-[18px]">{plan && plan.brand === "au" ? "5G NET (料金プランに含む)" : ""}</GrayBtn>
                 </div>
-                <Select value="有" onChange={() => {}} className="w-full !py-2.5 text-[16px] !font-bold">
+                <Select value="有" onChange={() => {}} className="w-full !py-1.5 text-[19.2px] !font-bold">
                   <option value="有">au PAY カード有</option>
                   <option value="無">au PAY カード無</option>
                 </Select>
               </div>
 
-              <div className="bg-white p-3">
+              <div className="bg-white px-3 pb-2.5 pt-2">
                 <div className="flex items-center justify-between">
-                  <b className="text-[15px] text-[#a01637]">オプションサービス</b>
+                  <b className="text-[18px] text-[#a01637]">オプションサービス</b>
                   <GrayBtn onClick={() => setModal("options")}>オプション変更</GrayBtn>
                 </div>
-                <ul className="mt-2 min-h-[60px] divide-y divide-dotted divide-slate-300">
+                <ul className="mt-2 min-h-[72px] divide-y divide-dotted divide-slate-300">
                   {(plan?.includedOptions ?? []).filter((n) => !input.removedIncluded.includes(n)).map((n) => <OptionChip key={n} name={n} price="0円" />)}
                   {OPTIONS.filter((o) => input.optionIds.includes(o.id) && !(plan?.includedOptions ?? []).includes(o.name)).map((o) => (
                     <OptionChip key={o.id} name={o.name} price={o.kind === "once" ? `${yen(o.once ?? 0)}(1回)` : yen(o.monthly)} />
@@ -301,7 +297,7 @@ export function EstimateSimulator() {
               </div>
 
               <div className="bg-white p-3">
-                <b className="text-[15px] text-[#a01637]">割引サービス</b>
+                <b className="text-[18px] text-[#a01637]">割引サービス</b>
                 <div className="mt-1.5 flex flex-col gap-1.5">
                   {discountsFor(plan).length === 0 && <p className="rounded border border-slate-300 bg-slate-50 px-3 py-2 text-slate-400">このプランで選べる割引はありません</p>}
                   {discountsFor(plan).map((d) => {
@@ -314,12 +310,12 @@ export function EstimateSimulator() {
                           const rest = input.discountIds.filter((id) => id !== d.id && !(d.group && discountsFor(plan).find((x) => x.id === id)?.group === d.group));
                           patch({ discountIds: on ? rest : [...rest, d.id] });
                         }}
-                        className={`flex items-center gap-2 text-left text-[17px] ${on ? "" : "text-slate-500"}`}
+                        className={`flex items-center gap-2 text-left text-[20.4px] ${on ? "" : "text-slate-500"}`}
                       >
                         <span className="flex min-h-11 min-w-0 flex-1 items-center justify-between rounded border border-slate-400 bg-white px-3">
-                          <span className="truncate">{d.name} ▲{d.monthly.toLocaleString("ja-JP")}円</span><ChevronDown size={16} className="shrink-0" />
+                          <span className="truncate">{d.name} ▲{d.monthly.toLocaleString("ja-JP")}円</span><ChevronDown size={19} className="shrink-0" />
                         </span>
-                        <span className={`shrink-0 rounded-lg px-4 py-2.5 text-[15px] font-bold text-white ${on ? "bg-red-600" : "bg-slate-400"}`}>{on ? "ON" : "OFF"}</span>
+                        <span className={`shrink-0 rounded-lg px-4 py-2.5 text-[18px] font-bold text-white ${on ? "bg-red-600" : "bg-slate-400"}`}>{on ? "ON" : "OFF"}</span>
                       </button>
                     );
                   })}
@@ -328,68 +324,75 @@ export function EstimateSimulator() {
 
               <div className="mt-auto grid grid-cols-[1fr_1.05fr] gap-x-2 pt-1">
                 <div>
-                  <p className="text-[14px] font-black text-[#a01637]">契約事務手数料</p>
+                  <p className="text-[16.8px] font-black text-[#a01637]">契約事務手数料</p>
                   <div className="mt-1 flex items-center gap-1.5">
-                    <span className="flex min-h-9 flex-1 items-center justify-between rounded border border-slate-400 bg-white px-2 text-[15px] tabular-nums">{plan || device ? result.contractFee.toLocaleString("ja-JP") : "-"}<ChevronDown size={14} /></span>
-                    <span className="text-[14px]">円</span>
+                    <span className="flex h-[30px] flex-1 items-center justify-between rounded border border-slate-400 bg-white px-2 text-[18px] tabular-nums">{plan || device ? result.contractFee.toLocaleString("ja-JP") : "-"}<ChevronDown size={17} /></span>
+                    <span className="text-[16.8px]">円</span>
                   </div>
-                  <p className="mt-1 text-[14px] font-black text-[#a01637]">翌月請求金額</p>
-                  <p className="text-right text-[15px] tabular-nums">{plan || device ? "0" : "-"} <span className="text-[13px]">円</span></p>
+                  <p className="mt-1 text-[16.8px] font-black text-[#a01637]">翌月請求金額</p>
+                  <p className="text-right text-[18px] tabular-nums">{plan || device ? "0" : "-"} <span className="text-[15.6px]">円</span></p>
                 </div>
                 <div>
-                  <p className="text-[14px] font-black text-[#a01637]">月々のお支払い額</p>
-                  <p className="text-right text-[12.5px]">小計 {result.usage.subtotal != null ? `${result.usage.subtotal.toLocaleString("ja-JP")} 円` : "- 円"}{result.usage.benefit > 0 ? ` ▲${result.usage.benefit.toLocaleString("ja-JP")} 円 お得` : ""}</p>
-                  <p className="text-right text-red-600"><span className="mr-2 text-[14px] font-bold">実質</span><span className="text-[34px] font-bold tabular-nums">{result.usage.net != null ? result.usage.net.toLocaleString("ja-JP") : "-"}</span> <span className="text-[15px] font-bold">円</span></p>
+                  <p className="text-[16.8px] font-black text-[#a01637]">月々のお支払い額</p>
+                  <p className="text-right text-[15px]">小計 {result.usage.subtotal != null ? `${result.usage.subtotal.toLocaleString("ja-JP")} 円` : "- 円"}{result.usage.benefit > 0 ? ` ▲${result.usage.benefit.toLocaleString("ja-JP")} 円 お得` : ""}</p>
+                  <p className="text-right text-red-600"><span className="mr-2 text-[16.8px] font-bold">実質</span><span className="text-[40.8px] font-bold tabular-nums">{result.usage.net != null ? result.usage.net.toLocaleString("ja-JP") : "-"}</span> <span className="text-[18px] font-bold">円</span></p>
                 </div>
-                <p className="mt-1 text-center text-[12px] leading-tight text-slate-900">(初回のご利用料金と併せてのご請求)</p>
-                <p className="mt-1 text-center text-[14px] font-bold text-[#a01637]">Pontaポイント還元 -Pt</p>
               </div>
             </div>
           </section>
 
           {/* ================= 右: キャンペーン / +1collection / 合計 ================= */}
           <section className="flex flex-col gap-1.5">
-            <div className="flex min-h-[200px] flex-1 flex-col bg-[#dfebb9]">
-              <div className="flex items-center justify-between px-3 py-2.5">
-                <h2 className="text-[18px] font-black text-[#3b5a12]">キャンペーン関連</h2>
+            <div className="flex min-h-[240px] flex-1 flex-col bg-[#dfebb9]">
+              <div className="flex h-[62.4px] items-center justify-between px-3">
+                <h2 className="text-[21.6px] font-black text-[#3b5a12]">キャンペーン関連</h2>
                 <GrayBtn onClick={() => setModal("campaign")}>追加/変更</GrayBtn>
               </div>
               <ul className="m-1.5 mt-0 flex-1 space-y-2.5 bg-[#f3f8e3] p-3">
                 {CAMPAIGNS.filter((c) => input.campaignIds.includes(c.id)).map((c) => (
-                  <li key={c.id} className="flex items-start gap-3 text-[15px] leading-tight">
-                    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded bg-[#0a9b5c] text-[15px] text-white">✓</span>
-                    <span>{c.title}<span className="block text-[14px]">{c.detail}</span></span>
+                  <li key={c.id} className="flex items-start gap-3 text-[18px] leading-tight">
+                    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded bg-[#0a9b5c] text-[18px] text-white">✓</span>
+                    <span>{c.title}<span className="block text-[16.8px]">{c.detail}</span></span>
                   </li>
                 ))}
               </ul>
             </div>
             <div className="bg-[#f7efba]">
               <div className="flex items-center justify-between px-3 py-2.5">
-                <h2 className="text-[18px] font-black text-[#6b4b0a]">au +1collection</h2>
+                <h2 className="text-[21.6px] font-black text-[#6b4b0a]">au +1collection</h2>
                 <GrayBtn disabled>追加/変更</GrayBtn>
               </div>
-              <div className="mx-1.5 min-h-[120px] bg-[#fdfbee] p-2 text-[12px] text-slate-500">訓練版では未対応です。</div>
+              <div className="mx-1.5 min-h-[144px] bg-[#fdfbee] p-2 text-[14.4px] text-slate-500">訓練版では未対応です。</div>
               <div className="px-3 pb-3">
                 <Select value="" onChange={() => {}} className="mt-2 w-24 !py-2"><option value="" /></Select>
-                <div className="mt-2 flex items-center justify-between text-[14px]"><span>月々のお支払い額</span><span className="text-[20px] font-bold text-red-600">- 円</span></div>
-                <p className="text-right text-[12px]">(初回のみ-円)</p>
+                <div className="mt-2 flex items-center justify-between text-[16.8px]"><span>月々のお支払い額</span><span className="text-[24px] font-bold text-red-600">- 円</span></div>
+                <p className="text-right text-[14.4px]">(初回のみ-円)</p>
               </div>
             </div>
             <div className="bg-[#f7d6d6] px-3 py-2.5">
-              <p className="text-[14px] font-black text-[#a01637]">月々のお支払い目安額</p>
+              <p className="text-[16.8px] font-black text-[#a01637]">月々のお支払い目安額</p>
               <p className="mt-1 text-right text-red-600">
-                <span className="mr-2 text-[14px] font-bold">実質</span>
-                <span className="text-[42px] font-bold leading-none tabular-nums">{result.monthlyTotal != null ? result.monthlyTotal.toLocaleString("ja-JP") : "-"}</span>
-                <span className="ml-1 text-[16px] font-bold">円〜</span>
+                <span className="mr-2 text-[16.8px] font-bold">実質</span>
+                <span className="text-[50.4px] font-bold leading-none tabular-nums">{result.monthlyTotal != null ? result.monthlyTotal.toLocaleString("ja-JP") : "-"}</span>
+                <span className="ml-1 text-[19.2px] font-bold">円〜</span>
               </p>
             </div>
-            <button type="button" disabled className="flex items-center gap-2 bg-[#ee4b1c] px-3 py-3 text-left text-[15px] font-bold text-white"><SquareDashed size={15} />ポイントシミュレーターに連携</button>
           </section>
         </div>
-
-        <p className="mt-2 text-[11px] leading-relaxed text-slate-900">
-          ※見積りは作成時の情報です。料金や提供条件は変更の可能性があります。<br />※税込価格です。※ポイント数は計算値で、実際と異なることがあります。※訓練用の画面です。実際の見積りは店頭端末で作成してください。
-        </p>
+        <div className="mt-[10px] grid items-start gap-[11px] lg:grid-cols-[minmax(0,518fr)_minmax(0,523fr)_minmax(0,403fr)]">
+          <div className="text-[12px] leading-snug text-slate-900">
+            ※見積りは作成時の情報です。料金や提供条件は変更の可能性があります。<br />※税込価格です。※ポイント数は計算値で、実際と異なることがあります。※訓練用の画面です。実際の見積りは店頭端末で作成してください。
+            {supported && (() => {
+              const d = findDevice(slot.mode, input.deviceName);
+              return d?.asOf && d.price === input.price ? <><br />{d.src === "official" ? `※機種代金は公式価格表(${d.asOf})の金額です。` : `※機種代金は他サイト掲載の${d.asOf}の価格です(公式で再確認できていません)。`}実機と違う場合は直接入力してください。</> : null;
+            })()}
+          </div>
+          <div className="grid grid-cols-[1fr_1.05fr] items-center gap-x-2 pt-1 text-center">
+            <p className="text-[13px] leading-tight text-slate-900">(初回のご利用料金と併せてのご請求)</p>
+            <p className="text-[16px] font-bold text-[#a01637]">Pontaポイント還元 -Pt</p>
+          </div>
+          <button type="button" disabled className="flex items-center gap-2 bg-[#ee4b1c] px-3 py-3 text-left text-[18px] font-bold text-white"><SquareDashed size={18} />ポイントシミュレーターに連携</button>
+        </div>
       </div>
 
       {modal === "discount" && (
@@ -500,9 +503,9 @@ function GrayBtn({ children, onClick, disabled, className = "" }: { children: Re
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`flex items-center gap-1.5 rounded-lg border border-slate-400 bg-gradient-to-b from-[#f4f4f4] to-[#cdcdcd] px-3 py-2 text-[14px] font-bold text-slate-800 shadow-sm enabled:active:brightness-90 ${className}`}
+      className={`flex items-center gap-1.5 rounded-lg border border-slate-400 bg-gradient-to-b from-[#f4f4f4] to-[#cdcdcd] px-3 py-2 text-[16.8px] font-bold text-slate-800 shadow-sm enabled:active:brightness-90 ${className}`}
     >
-      <SquareDashed size={14} className="shrink-0 text-red-600" />
+      <SquareDashed size={17} className="shrink-0 text-red-600" />
       <span className="min-w-0">{children}</span>
     </button>
   );
@@ -514,18 +517,18 @@ function ToolBtn({ icon: Icon, label, onClick, disabled, badge }: { icon: typeof
       type="button"
       onClick={onClick}
       disabled={disabled && !onClick}
-      className="flex items-center gap-1.5 rounded-lg border border-slate-400 bg-gradient-to-b from-[#f4f4f4] to-[#d4d4d4] px-3 py-2 text-[15px] font-bold text-slate-800 shadow-sm enabled:active:brightness-90"
+      className="flex h-[42px] items-center gap-1.5 rounded-lg border border-slate-400 bg-gradient-to-b from-[#f4f4f4] to-[#d4d4d4] px-3 text-[18px] font-bold text-slate-800 shadow-sm enabled:active:brightness-90"
     >
-      <Icon size={17} className="text-red-600" />{label}
-      {badge ? <span className="flex h-6 w-6 items-center justify-center rounded-full bg-red-600 text-[13px] font-black text-white">{badge}</span> : null}
+      <Icon size={20} className="text-red-600" />{label}
+      {badge ? <span className="flex h-6 w-6 items-center justify-center rounded-full bg-red-600 text-[15.6px] font-black text-white">{badge}</span> : null}
     </button>
   );
 }
 
 function IconBtn({ icon: Icon, onClick }: { icon: typeof Copy; onClick?: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="flex h-11 w-12 items-center justify-center rounded-lg border border-slate-400 bg-gradient-to-b from-[#f4f4f4] to-[#d4d4d4] text-red-600 shadow-sm enabled:active:brightness-90">
-      <Icon size={20} />
+    <button type="button" onClick={onClick} className="flex h-[44.4px] w-[51.6px] items-center justify-center rounded-lg border border-slate-400 bg-gradient-to-b from-[#f4f4f4] to-[#d4d4d4] text-red-600 shadow-sm enabled:active:brightness-90">
+      <Icon size={24} />
     </button>
   );
 }
@@ -540,8 +543,8 @@ function Select({ value, onChange, children, className = "" }: { value: string; 
 
 function OptionChip({ name, price }: { name: string; price: string }) {
   return (
-    <li className="flex items-center gap-3 py-2 text-[15px]">
-      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-[#0a9b5c] text-[15px] text-white">✓</span>
+    <li className="flex items-center gap-3 py-1.5 text-[18px]">
+      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-[#0a9b5c] text-[18px] text-white">✓</span>
       <span className="min-w-0 flex-1 leading-tight">{name}</span>
       <span className="shrink-0 tabular-nums text-slate-500">{price}</span>
     </li>
