@@ -275,7 +275,7 @@ export const CONTRACT_FEE = 4950; // 写真:契約事務手数料 4,950円
 
 // ---------------------------------------------------------------- 料金プラン
 
-export type PlanKind = "moneykatsu" | "valuelink" | "maxplus" | "u18" | "u12" | "senior" | "uq-tokutoku2" | "uq-komikomi";
+export type PlanKind = "moneykatsu" | "valuelink" | "maxplus" | "u18" | "u12" | "senior" | "mini" | "uq-tokutoku2" | "uq-komikomi";
 
 export type Plan = {
   id: string;
@@ -307,6 +307,7 @@ function planKindOf(name: string): PlanKind {
   if (name.includes("マネ活2")) return "moneykatsu";
   if (name.startsWith("auバリューリンクプラン")) return "valuelink";
   if (name.startsWith("使い放題MAX+")) return "maxplus";
+  if (name.startsWith("スマホミニ")) return "mini";
   if (name.startsWith("U12")) return "u12";
   if (name.startsWith("U18")) return "u18";
   return "senior";
@@ -366,6 +367,26 @@ export const PLANS: Plan[] = [
       ["U18バリュープラン(ギガ増量) 5G", null, false],
       ["シニアバリュープラン 5G", 4048, false],
       ["使い放題MAX+ 5Gパック", null, false],
+      // 以下は参考資料「au 料金プラン・オプション・割引 総合一覧」(2026-12-16)より。既存プランと同じ料金体系で金額が一致するもののみ。公式での再確認は未
+      ["auバリューリンクプラン Netflixパック", 9207, true],
+      ["auバリューリンク マネ活2 Netflixパック", 10527, true],
+      ["使い放題MAX+", 7788, true],
+      ["使い放題MAX+ with Amazonプライム", 8657, true],
+      ["使い放題MAX+ Netflixパック", 8987, true],
+      ["使い放題MAX+ Netflixパック(P)", 9086, true],
+      ["使い放題MAX+ ドラマ・バラエティパック", 9658, true],
+      ["使い放題MAX+ DAZNパック", 10758, true],
+      ["使い放題MAX+ ALL STARパック", 11836, true],
+      ["使い放題MAX+ マネ活2 with Amazonプライム", 9977, true],
+      ["使い放題MAX+ マネ活2 Netflixパック", 10307, true],
+      ["使い放題MAX+ マネ活2 Netflixパック(P)", 10406, true],
+      ["使い放題MAX+ マネ活2 ドラマ・バラエティパック", 10978, true],
+      ["使い放題MAX+ マネ活2 DAZNパック", 12078, true],
+      ["スマホミニプラン+ (〜1GB)", 4928, false],
+      ["スマホミニプラン+ (1GB超〜3GB)", 6578, false],
+      ["スマホミニプラン+ (3GB超〜5GB)", 8228, false],
+      ["U18バリュープラン (〜3GB)", 2398, false],
+      ["U18バリュープラン (3GB超〜20GB)", 4048, false],
     ] as [string, number | null, boolean][]
   ).map<Plan>(([name, base, callOk], i) => ({
     id: `plan-${i}`,
@@ -460,13 +481,13 @@ export const OPTIONS: OptionItem[] = [
   { id: "bike-year", name: "au自転車サポート(年間コース)", monthly: 495, src: "photo" },
   { id: "bike-normal", name: "au自転車サポート(通常コース)", monthly: 550, src: "photo" },
   { id: "ponta-pass", name: "Pontaパス", monthly: 548, src: "photo" },
-  // UQ mobile専用(参考資料「UQモバイル 料金プラン・オプション・割引一覧」2026-12-16。公式での再確認は未)
-  { id: "uq-warikomi", name: "割込通話サービス", monthly: 220, uqOnly: true, src: "derived" },
-  { id: "uq-sansha", name: "三者通話サービス", monthly: 220, uqOnly: true, src: "derived" },
-  { id: "uq-meiwaku", name: "迷惑電話撃退サービス", monthly: 110, uqOnly: true, src: "derived" },
+  // 割込通話・三者通話・迷惑電話撃退・安心ナビはau/UQ共通、他はUQ mobile専用(参考資料2026-12-16。公式での再確認は未)
+  { id: "uq-warikomi", name: "割込通話サービス", monthly: 220, src: "derived" },
+  { id: "uq-sansha", name: "三者通話サービス", monthly: 220, src: "derived" },
+  { id: "uq-meiwaku", name: "迷惑電話撃退サービス", monthly: 110, src: "derived" },
   { id: "uq-zouryo2", name: "増量オプションⅡ(+5GB)", monthly: 550, uqOnly: true, src: "derived" },
   { id: "uq-sec", name: "安心セキュリティセット", monthly: 330, uqOnly: true, src: "derived" },
-  { id: "uq-navi", name: "安心ナビ", monthly: 330, uqOnly: true, src: "derived" },
+  { id: "uq-navi", name: "安心ナビ", monthly: 330, src: "derived" },
   { id: "uq-mail", name: "メールサービス(@uqmobile.jp)", monthly: 220, uqOnly: true, src: "derived" },
   { id: "apple-one-cont", name: "Apple One(継続用)(※ALL STARパック3のみ対象)", monthly: 120, src: "photo" },
   { id: "apple-one", name: "Apple One(※ALL STARパック3は対象外)", monthly: 1350, src: "photo" },
@@ -539,14 +560,14 @@ export const DEFAULT_DISCOUNT_ID = "smart-value";
 
 const OFFICIAL = "official" as const;
 
+/** UQ親子応援割: 5〜18歳の利用者とその家族が対象。加入翌月から最大12カ月、月1,100円引き。5GB以下割引とは併用不可(出典: k-tai.watch.impress.co.jp 2026-11-18) */
+const UQ_OYAKO = { id: "uq-oyako", name: "UQ親子応援割", monthly: 1100, group: "uq-5gb-oyako", src: "official" as const };
+
 /**
  * プランごとに使える割引サービスと金額(au・UQ公式。税込)。
  * - マネ活系は家族割プラス等と併用できない場合があるため、スマートバリューだけ(写真どおり)
  * - シニアバリュー: スマートバリュー1,100円 と auじぶん銀行お支払い割220円(au公式の料金例 4,048→2,728円で確認)
  */
-/** UQ親子応援割: 5〜18歳の利用者とその家族が対象。加入翌月から最大12カ月、月1,100円引き。5GB以下割引とは併用不可(出典: k-tai.watch.impress.co.jp 2026-11-18) */
-const UQ_OYAKO = { id: "uq-oyako", name: "UQ親子応援割", monthly: 1100, group: "uq-5gb-oyako", src: "official" as const };
-
 export function discountsFor(plan: Plan | undefined): Discount[] {
   const smart: Discount = { id: "smart-value", name: "auスマートバリュー", monthly: 1100, src: "photo" };
   const aupay = (monthly: number): Discount => ({ id: "aupay-card", name: "au PAY カードお支払い割", monthly, src: OFFICIAL });
@@ -556,10 +577,16 @@ export function discountsFor(plan: Plan | undefined): Discount[] {
   ];
   switch (plan?.kind) {
     case undefined:
-    case "moneykatsu":
       return [smart];
+    case "moneykatsu":
+      // スマートバリュー スタート割: 対象のマネ活2系プラン、翌月から12カ月間(参考資料。公式での再確認は未)。スマートバリューと併せて使えるかは未確認
+      return [smart, { id: "smart-start", name: "auスマートバリュー スタート割(12カ月間)", monthly: 1650, src: "derived" }];
     case "valuelink":
     case "maxplus":
+      // 1GB以下利用時割引は対象の使い放題系プラン(参考資料: バリューリンク 8,008→1GB以下 3,828 / 使い放題MAX+ 7,788→3,608 で整合)
+      return [smart, ...family(660, 1210), aupay(220), { id: "au-1gb", name: "1GB以下利用時割引", monthly: 1650, src: "derived" }];
+    case "mini":
+      // スマホミニプラン+: 割引適用後 2,398 / 4,048 / 5,698円(各プランから2,530円引き=スマートバリュー1,100+家族割3人以上1,210+カード割220)
       return [smart, ...family(660, 1210), aupay(220)];
     case "u18":
       return [{ ...smart, monthly: 550 }, ...family(220, 550), aupay(220)];

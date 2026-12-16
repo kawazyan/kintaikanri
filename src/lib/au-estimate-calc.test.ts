@@ -199,3 +199,22 @@ test("UQ: コミコミおトク割で3,828→3,168円、5GB以下割引と親子
   const d = discountsFor(PLANS.find((p) => p.id === "uq-tokutoku2"));
   assert.equal(d.find((x) => x.id === "uq-5gb")?.group, d.find((x) => x.id === "uq-oyako")?.group);
 });
+
+test("au: 割引適用後の基本月額が参考資料(総合一覧 12章)の表と一致する", () => {
+  const run = (name: string, ids: string[], aupay = true) => {
+    const p = PLANS.find((x) => x.name === name)!;
+    return calcUsage({ ...newEstimateInput(), planId: p.id, callOption: "オプション無し", discountIds: ids, aupay }).net;
+  };
+  const all = ["smart-value", "family-3"];
+  assert.equal(run("auバリューリンクプラン", all), 5478);
+  assert.equal(run("auバリューリンクプラン", [...all, "au-1gb"]), 3828);
+  assert.equal(run("使い放題MAX+", all), 5258);
+  assert.equal(run("使い放題MAX+", [...all, "au-1gb"]), 3608);
+  assert.equal(run("スマホミニプラン+ (〜1GB)", all), 2398);
+  assert.equal(run("スマホミニプラン+ (1GB超〜3GB)", all), 4048);
+  assert.equal(run("スマホミニプラン+ (3GB超〜5GB)", all), 5698);
+  assert.equal(run("U18バリュープラン (〜3GB)", all), 1078);
+  assert.equal(run("U18バリュープラン (3GB超〜20GB)", all), 2728);
+  assert.equal(run("U12バリュープラン 5G", ["u12-family"]), 550);
+  assert.equal(run("シニアバリュープラン 5G", ["smart-value", "jibun-bank"], false), 2728);
+});
