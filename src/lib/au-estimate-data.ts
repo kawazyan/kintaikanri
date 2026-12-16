@@ -37,10 +37,15 @@ export const DEVICE_MODES = [
 
 /** 訓練で実際に計算できる区分。それ以外は選べるが「訓練版では未対応」と表示する */
 export const SUPPORTED_MODE = "auスマホ・ケータイ 機変";
+export const UQ_NEW_MODES = ["UQスマホ MNP", "UQスマホ 新規"] as const;
+/** 番号移行(UQ)の最終回は機変と同額、機変も同様 */
+export const UQ_CHANGE_MODES = ["UQスマホ 機変", "UQスマホ 番号移行"] as const;
+export const brandOfMode = (m: string): "au" | "UQ" => (m.startsWith("UQ") ? "UQ" : "au");
 /** MNP・新規・番号移行(機種代金は同額だが、最終回の残価が機変と違う) */
 export const NEW_CONTRACT_MODES = ["auスマホ・ケータイ MNP", "auスマホ・ケータイ 新規※スマートウォッチ含", "auスマホ・ケータイ 番号移行"] as const;
-export const isSupportedMode = (m: string) => m === SUPPORTED_MODE || (NEW_CONTRACT_MODES as readonly string[]).includes(m);
-export const isNewContractMode = (m: string) => (NEW_CONTRACT_MODES as readonly string[]).includes(m);
+export const isSupportedMode = (m: string) =>
+  m === SUPPORTED_MODE || (NEW_CONTRACT_MODES as readonly string[]).includes(m) || (UQ_NEW_MODES as readonly string[]).includes(m) || (UQ_CHANGE_MODES as readonly string[]).includes(m);
+export const isNewContractMode = (m: string) => (NEW_CONTRACT_MODES as readonly string[]).includes(m) || (UQ_NEW_MODES as readonly string[]).includes(m);
 
 export type Device = {
   name: string;
@@ -190,6 +195,69 @@ export const DEVICES: (Device | { header: string })[] = [
   { name: "Xiaomi 13T XIG04", price: 65000, src: "official", asOf: "au端末体系表 2026年11月26日版" },
   { name: "Redmi 12 5G XIG03", price: 22001, src: "official", asOf: "au端末体系表 2026年11月26日版", finalNew: 5454, finalChange: 5454 },
 ];
+
+/** UQ mobile 取扱機種。価格・最終回は ELVIA 取込の端末体系表(2026年11月26日版)。UQの番号移行(au)の最終回は機変と同額。残価が0のものは最終回が未確認として手入力にする */
+export const UQ_DEVICES: Device[] = [
+  { name: "Google Pixel 10aX 128GB", price: 94800, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 50753, finalChange: 35200 },
+  { name: "Google Pixel 8a ReuseAC", price: 70000, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 26000, finalChange: 26000 },
+  { name: "AQUOS sense10 SHG15 128GB", price: 61900, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 30000, finalChange: 30000 },
+  { name: "Xperia 10 VII SOG16", price: 82800, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 31900, finalChange: 31900 },
+  { name: "arrows We3 FCG04", price: 33000, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 16453, finalChange: 16453 },
+  { name: "OPPO Reno15 A OPG08", price: 54500, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 12700, finalChange: 9700 },
+  { name: "BASIO active3 KYG04X", price: 49800, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 27753, finalChange: 10100 },
+  { name: "Google Pixel 10a 128GB", price: 94800, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 50753, finalChange: 35200 },
+  { name: "Google Pixel 10a 256GB", price: 105800, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 53500, finalChange: 41500 },
+  { name: "iPhone17e 256", price: 144800, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 95253, finalChange: 60000 },
+  { name: "iPhone17e 512", price: 186800, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 115000, finalChange: 90000 },
+  { name: "iPhone15 128 Reuse C", price: 105200, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 55700, finalChange: 52600 },
+  { name: "iPhone15 256 Reuse C", price: 112800, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 56400, finalChange: 56400 },
+  { name: "iPhone15Pro 128 Reuse C", price: 123800, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 61900, finalChange: 61900 },
+  { name: "iPhone15Pro 256 Reuse C", price: 135800, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 67900, finalChange: 67900 },
+  { name: "motorola edge 60 MOG02", price: 36800, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 14753, finalChange: 14753 },
+  { name: "Google Pixel 9a 128GB", price: 72800, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 44853, finalChange: 27700 },
+  { name: "OPPO A5 5G OPG06", price: 22001, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 5454, finalChange: 5454 },
+  { name: "iPhone14ProX 128 ReuseAC", price: 119000, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 64000, finalChange: 64000 },
+  { name: "iPhone14ProX 256 ReuseAC", price: 131000, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 70500, finalChange: 70500 },
+  { name: "iPhone14X 128 ReuseAC", price: 95700, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 51653, finalChange: 51653 },
+  { name: "iPhone14X 256 ReuseAC", price: 109000, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 58400, finalChange: 58400 },
+  { name: "iPhoneSE3X 128 ReuseAC", price: 54000, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 26453, finalChange: 26453 },
+  { name: "iPhoneSE3X 64 ReuseAC", price: 47000, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 24953, finalChange: 24953 },
+  { name: "iPhone16 128", price: 146000, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 96453, finalChange: 78100 },
+  { name: "iPhone16 256", price: 169500, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 99000, finalChange: 99000 },
+  { name: "iPhone16 512", price: 209700, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 122500, finalChange: 122500 },
+  { name: "OPPO Reno13 A OPG05", price: 31900, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 9853, finalChange: 6600 },
+  { name: "BASIO active3 KYG04", price: 49800, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 27753, finalChange: 10100 },
+  { name: "iPhone16e 128", price: 112800, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 74253, finalChange: 74253 },
+  { name: "iPhone16e 256", price: 129800, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 84700, finalChange: 85753 },
+  { name: "iPhone16e 512", price: 167800, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 104900, finalChange: 104900 },
+  { name: "らくらくスマートフォン Lite FCG03", price: 32800, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 10753 },
+  { name: "iPhone14 128 Reuse C", price: 95700, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 51653, finalChange: 51653 },
+  { name: "iPhone14 256 Reuse C", price: 109000, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 58400, finalChange: 58400 },
+  { name: "iPhone14Pro 128 Reuse C", price: 119000, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 64000, finalChange: 64000 },
+  { name: "iPhone14Pro 256 Reuse C", price: 131000, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 70500, finalChange: 70500 },
+  { name: "Galaxy A25 5G SCG33", price: 22001, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 5454, finalChange: 3254 },
+  { name: "AQUOS sense9 SHG14", price: 64900, src: "official", asOf: "UQ端末体系表 2026年11月26日版" },
+  { name: "Google Pixel 8a", price: 63000, src: "official", asOf: "UQ端末体系表 2026年11月26日版" },
+  { name: "arrows We2 FCG02", price: 22001, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 5454, finalChange: 3254 },
+  { name: "iPhoneSE3 128 ReuseC", price: 54000, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 26453, finalChange: 26453 },
+  { name: "iPhoneSE3 64 ReuseC", price: 47000, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 24953, finalChange: 24953 },
+  { name: "Xperia 10 VI SOG14", price: 74800, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 35010, finalChange: 35010 },
+  { name: "Redmi Note 13Pro XIG05", price: 36400, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 14353, finalChange: 14353 },
+  { name: "BASIO active2 SHG12", price: 41800, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 6600, finalChange: 6600 },
+  { name: "iPhone13mini 128 ReuseC", price: 61000, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 33453, finalChange: 33453 },
+  { name: "iPhone13mini 256 ReuseC", price: 69000, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 38200, finalChange: 38200 },
+  { name: "iPhone13 128 Reuse C", price: 70000, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 36953, finalChange: 36953 },
+  { name: "iPhone13 256 Reuse C", price: 77000, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 40700, finalChange: 40700 },
+  { name: "iPhone13Pro 128 Reuse C", price: 86000, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 45300, finalChange: 45300 },
+  { name: "iPhone13Pro 256 Reuse C", price: 92000, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 49100, finalChange: 49100 },
+  { name: "Xiaomi 13T XIG04", price: 65000, src: "official", asOf: "UQ端末体系表 2026年11月26日版" },
+  { name: "Redmi 12 5G XIG03", price: 22001, src: "official", asOf: "UQ端末体系表 2026年11月26日版", finalNew: 5454, finalChange: 5454 },
+];
+
+/** 区分ごとの機種一覧(UQスマホはUQ取扱機種) */
+export const devicesFor = (mode: string): (Device | { header: string })[] => (brandOfMode(mode) === "UQ" ? UQ_DEVICES : DEVICES);
+export const findDevice = (mode: string, name: string): Device | undefined =>
+  devicesFor(mode).find((x): x is Device => "name" in x && x.name === name);
 
 /** 分割支払金の方式(写真のプルダウン) */
 export const PAYMENT_PROGRAMS = ["スマトク+", "通常割賦"] as const;
