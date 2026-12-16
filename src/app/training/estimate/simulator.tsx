@@ -213,7 +213,7 @@ export function EstimateSimulator() {
                   <div className="mt-3 border-t border-slate-300 pt-2">
                     <div className="flex items-center justify-between">
                       <b className="text-[18px] text-[#0b4a73]">分割支払金</b>
-                      <span className="text-[22.8px] tabular-nums">{device ? input.price?.toLocaleString("ja-JP") : "-"} <span className="text-[16.8px]">円</span></span>
+                      <span className="text-[22.8px] tabular-nums">{device ? device.installmentTotal.toLocaleString("ja-JP") : "-"} <span className="text-[16.8px]">円</span></span>
                     </div>
                     <div className="mt-1.5"><GrayBtn onClick={() => setModal("payment")}>分割支払金入力</GrayBtn></div>
                     <div className="mt-2 flex gap-2">

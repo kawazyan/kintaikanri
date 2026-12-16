@@ -50,6 +50,8 @@ export type DeviceResult = {
   finalPayment: number;
   /** 総回数 */
   count: number;
+  /** 分割支払金(端末代金から店頭値引き・CP端末値引き・ポイント値引きを引いた額) */
+  installmentTotal: number;
   /** キャンペーン(CP端末値引き)で端末代金から引かれる額。画面の「店頭値引き」に手入力分と合算して表示する */
   campaignDiscount: number;
   /** 実質負担金(スマトク+は25ヵ月目に返却した場合) */
@@ -91,6 +93,7 @@ export function calcDevice(input: Pick<EstimateInput, "price" | "storeDiscount" 
       monthlyPayment: s.rest,
       finalPayment: residual,
       count: SMATOKU_COUNT,
+      installmentTotal: net,
       campaignDiscount,
       netBurden: part,
       saving: residual,
@@ -101,10 +104,10 @@ export function calcDevice(input: Pick<EstimateInput, "price" | "storeDiscount" 
   }
 
   if (input.count === 0) {
-    return { storeNow: net, firstPayment: 0, monthlyPayment: 0, finalPayment: 0, count: 0, campaignDiscount, netBurden: net, saving: 0, extFirst: 0, extMonthly: 0, extCount: 0 };
+    return { storeNow: net, firstPayment: 0, monthlyPayment: 0, finalPayment: 0, count: 0, installmentTotal: net, campaignDiscount, netBurden: net, saving: 0, extFirst: 0, extMonthly: 0, extCount: 0 };
   }
   const s = splitPayments(net, input.count);
-  return { storeNow: 0, firstPayment: s.first, monthlyPayment: s.rest, finalPayment: 0, count: input.count, campaignDiscount, netBurden: net, saving: 0, extFirst: 0, extMonthly: 0, extCount: 0 };
+  return { storeNow: 0, firstPayment: s.first, monthlyPayment: s.rest, finalPayment: 0, count: input.count, installmentTotal: net, campaignDiscount, netBurden: net, saving: 0, extFirst: 0, extMonthly: 0, extCount: 0 };
 }
 
 export type UsageResult = {

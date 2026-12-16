@@ -218,3 +218,8 @@ test("au: 割引適用後の基本月額が参考資料(総合一覧 12章)の�
   assert.equal(run("U12バリュープラン 5G", ["u12-family"]), 550);
   assert.equal(run("シニアバリュープラン 5G", ["smart-value", "jibun-bank"], false), 2728);
 });
+
+test("割引を入れると分割支払金(端末代金-割引)も減る", () => {
+  const r = calcDevice({ ...base, price: 268800, storeDiscount: 1000, pointDiscount: 2000, campaignIds: ["dev-gold"] })!;
+  assert.equal(r.installmentTotal, 268800 - 1000 - 2000 - 16500);
+});
