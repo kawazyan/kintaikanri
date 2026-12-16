@@ -25,7 +25,7 @@ export default async function Home() {
               <div className="mx-auto mb-5 flex h-[58px] w-[58px] items-center justify-center rounded-[19px] bg-[#ea692d] shadow-[0_10px_28px_rgba(234,105,45,.20)]">
                 <Clock3 className="h-7 w-7 text-white" strokeWidth={2.1} />
               </div>
-              <p className="text-[11px] font-extrabold tracking-[0.24em] text-[#b19789]">K.J SYSTEM</p>
+              <p className="text-[11px] font-extrabold tracking-[0.24em] text-[#b19789]">JOYXSEED SYSTEM</p>
               <h1 className="mt-2 text-[29px] font-bold tracking-[-0.045em] text-[#303743]">勤怠管理</h1>
               <p className="mt-2 text-[13px] leading-6 text-[#7d8792]">社員コードでログインしてください</p>
             </div>
