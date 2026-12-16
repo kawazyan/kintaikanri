@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { BarChart3, X, ChevronDown, ChevronLeft, ClipboardPlus, Copy, CloudDownload, CloudUpload, FileText, Grip, HelpCircle, Link2, ListChecks, Pencil, RotateCcw, Smartphone, SquareDashed } from "lucide-react";
+import { BarChart3, X, ChevronDown, ChevronLeft, ClipboardPlus, Copy, CloudDownload, CloudUpload, FileText, Grip, HelpCircle, Link2, ListChecks, Pencil, RotateCcw, Search, Smartphone, SquareDashed } from "lucide-react";
 import {
   AU_CALL_OPTIONS,
   CALL_OPTIONS,
@@ -747,29 +747,70 @@ function OptionsModal({ selected, planIncluded, allPlanIncluded, onChange, onClo
 }
 
 function CampaignModal({ selected, onChange, onClose }: { selected: string[]; onChange: (ids: string[]) => void; onClose: () => void }) {
-  const [tab, setTab] = useState<CampaignTab>("au マネ活特典");
-  const items = CAMPAIGNS.filter((c) => c.tab === tab);
+  const [tab, setTab] = useState<CampaignTab>("CP(端末値引き)");
+  const [word, setWord] = useState("");
+  const [applied, setApplied] = useState("");
+  const tags: Record<CampaignTab, string> = {
+    "CP(端末値引き)": "端末",
+    "CP(下取り)": "下取り",
+    "CP(料金値引き)": "料金",
+    "CP(au PAY 残高還元 ポイント還元)": "ポイント",
+    "クーポン": "クーポン",
+    "au マネ活特典": "マネ活",
+  };
+  const q = applied.trim().toLowerCase();
+  const items = CAMPAIGNS.filter((c) => c.tab === tab && (q === "" || `${c.title} ${c.detail}`.toLowerCase().includes(q)));
   const toggle = (id: string) => onChange(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
   return (
-    <Modal title="キャンペーン関連" onClose={onClose} wide>
-      <div className="flex flex-wrap gap-1">
-        {CAMPAIGN_TABS.map((t) => (
-          <button key={t} type="button" onClick={() => setTab(t)} className={`rounded-t px-2 py-1.5 text-[11px] font-bold ${tab === t ? "border-t-2 border-red-500 bg-white text-red-600 shadow" : "bg-slate-200 text-slate-600"}`}>{t}</button>
-        ))}
-      </div>
-      <div className="grid max-h-[46vh] gap-1.5 overflow-y-auto pr-1 md:grid-cols-2">
-        {items.map((c) => {
-          const on = selected.includes(c.id);
-          return (
-            <button key={c.id} type="button" onClick={() => toggle(c.id)} className={`flex items-start gap-2 rounded border px-2 py-2 text-left text-[12px] ${on ? "border-emerald-500 bg-emerald-50" : "border-red-300 bg-white"}`}>
-              <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 text-[11px] font-black ${on ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-400"}`}>{on ? "✓" : ""}</span>
-              <span className="min-w-0 flex-1 font-bold leading-tight">{c.title}<span className="mt-0.5 block text-[11px] font-normal text-slate-600">{c.detail}</span></span>
+    <div className="fixed inset-0 z-40 overflow-y-auto bg-black/45 p-3 pt-14" onClick={onClose}>
+      <div className="mx-auto w-full max-w-[1480px] rounded-[28px] bg-gradient-to-b from-white to-slate-100 px-10 pb-10 pt-8 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <h3 className="text-[30px] font-bold">キャンペーン関連</h3>
+        <div className="mt-6 flex items-end justify-between">
+          <div>
+            <p className="text-[22px] font-bold">フリーワード検索</p>
+            <div className="mt-3 flex items-center gap-5">
+              <input value={word} onChange={(e) => setWord(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") setApplied(word); }} className="h-[58px] w-[300px] rounded-md border border-slate-400 bg-white px-3 text-[20px]" />
+              <button type="button" onClick={() => setApplied(word)} className="flex h-[52px] items-center gap-3 rounded-md bg-slate-200 px-6 text-[20px] text-slate-500"><Search size={22} />検索する</button>
+            </div>
+          </div>
+          <button type="button" onClick={() => { setWord(""); setApplied(""); }} className="mb-2 rounded-md bg-slate-100 px-6 py-3 text-[20px] text-slate-400">検索リセット</button>
+        </div>
+        <div className="mt-6 flex gap-3 border-b-[3px] border-[#e4572e]">
+          {CAMPAIGN_TABS.map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setTab(t)}
+              className={`flex min-h-[72px] min-w-0 flex-1 items-center justify-center rounded-t-md px-2 text-center text-[18px] font-normal leading-tight ${tab === t ? "-mb-[3px] border-[3px] border-b-0 border-[#e4572e] bg-white text-[#e4572e]" : "bg-slate-300 text-slate-800"}`}
+            >
+              <span>{t.replace("(", "\n(").split("\n").map((l, i) => <span key={i} className="block">{l}</span>)}</span>
             </button>
-          );
-        })}
-        {items.length === 0 && <p className="text-[12px] text-slate-500">このタブの内容は訓練版では未登録です。</p>}
+          ))}
+        </div>
+        <div className="mt-4 grid max-h-[52vh] gap-5 overflow-y-auto p-1 md:grid-cols-3">
+          {items.map((c) => {
+            const on = selected.includes(c.id);
+            return (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => toggle(c.id)}
+                className={`relative flex min-h-[170px] w-full items-center rounded-md border-2 bg-white px-5 pb-4 pt-9 text-center text-[19px] font-normal leading-snug ${on ? "border-[#8cc79a] bg-[#d9f1dc]" : "border-[#2f6fb5]"}`}
+              >
+                <span className="absolute left-0 top-0 bg-[#2f6fb5] px-2 text-[14px] text-white">{tags[tab]}</span>
+                <span className={`flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded border-2 text-[22px] font-black ${on ? "border-[#3d6b1f] bg-[#3d6b1f] text-white" : "border-slate-400 bg-white"}`}>{on ? "✓" : ""}</span>
+                <span className="min-w-0 flex-1 px-3">{c.title}<span className="block text-slate-700">{c.detail}</span></span>
+              </button>
+            );
+          })}
+          {items.length === 0 && <p className="col-span-3 py-6 text-[18px] text-slate-500">{q ? "該当するキャンペーンはありません。" : "このタブの内容は訓練版では未登録です。"}</p>}
+        </div>
+        {tab !== "au マネ活特典" && tab !== "CP(端末値引き)" && <p className="mt-2 text-[14px] text-amber-700">※このタブは選択しても金額には反映されません(訓練版では未対応)。</p>}
+        <div className="mt-6 flex flex-wrap justify-center gap-10 border-t border-slate-300 pt-8">
+          <button type="button" onClick={onClose} className="flex h-[78px] w-[340px] items-center justify-center gap-6 rounded-md bg-[#0b5fc4] text-[26px] font-bold text-white shadow"><span>‹</span>キャンセル</button>
+          <button type="button" onClick={onClose} className="flex h-[78px] w-[340px] items-center justify-center gap-6 rounded-md bg-[#e4572e] text-[26px] font-bold text-white shadow"><span>›</span>決定</button>
+        </div>
       </div>
-      {tab !== "au マネ活特典" && tab !== "CP(端末値引き)" && <p className="text-[10px] text-amber-700">※このタブは選択しても金額には反映されません(訓練版では未対応)。</p>}
-    </Modal>
+    </div>
   );
 }
