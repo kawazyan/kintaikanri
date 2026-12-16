@@ -90,7 +90,7 @@ export function EstimateSimulator() {
   };
 
   return (
-    <main className="min-h-screen bg-white pb-10 text-[14px] text-slate-800">
+    <main className="min-h-screen bg-white pb-10 text-[14px] font-bold text-slate-900">
       {/* 訓練用であることの表示(常に出す) */}
       <div className="sticky top-0 z-30 flex items-center gap-2 bg-slate-900 px-3 py-2 text-[12px] font-bold text-white">
         <Link href="/menu" className="flex items-center gap-1 rounded-md bg-white/10 px-2 py-1"><ChevronLeft size={14} />戻る</Link>
@@ -124,9 +124,9 @@ export function EstimateSimulator() {
                   className={`flex min-h-[64px] items-center gap-2 rounded-t-lg border-2 border-b-0 px-2 py-1.5 ${on ? "border-red-500 bg-white" : "border-transparent bg-[#d3d5d8]"}`}
                 >
                   <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded border-2 text-[14px] ${on ? "border-red-500 bg-white text-red-500" : "border-slate-400 bg-white"}`}>{on ? "✓" : ""}</span>
-                  <span className={`min-w-0 flex-1 text-center leading-tight ${on ? "text-red-600" : "text-slate-700"}`}>
-                    {r ? <span className="block text-[12px] font-medium">{s.mode}</span> : null}
-                    <span className={`block text-[15px] ${on ? "font-medium" : ""}`}>{r?.monthlyTotal != null ? yen(r.monthlyTotal) : "-円"}</span>
+                  <span className={`min-w-0 flex-1 text-center leading-tight ${on ? "text-red-600" : "text-slate-900"}`}>
+                    {r ? <span className="block text-[12px] font-bold">{s.mode}</span> : null}
+                    <span className={`block text-[15px] ${on ? "font-bold" : ""}`}>{r?.monthlyTotal != null ? yen(r.monthlyTotal) : "-円"}</span>
                   </span>
                 </button>
               );
@@ -146,7 +146,7 @@ export function EstimateSimulator() {
         <div className="mt-1.5 grid gap-1.5 lg:grid-cols-[1.02fr_1fr_.96fr]">
           {/* ================= 左: 端末料金 ================= */}
           <section className="relative flex flex-col bg-[#cbe7f4]">
-            <span aria-hidden className="absolute -left-[22px] top-40 hidden rounded-l bg-slate-300 px-1 py-2 text-[10px] font-bold text-slate-600 [writing-mode:vertical-rl] xl:block">ご説明コンテンツ</span>
+            <span aria-hidden className="absolute -left-[22px] top-40 hidden rounded-l bg-slate-300 px-1 py-2 text-[10px] font-bold text-slate-800 [writing-mode:vertical-rl] xl:block">ご説明コンテンツ</span>
             <div className="flex items-center gap-2 px-2 py-2.5">
               <h2 className="shrink-0 text-[18px] font-black">端末料金</h2>
               <Select value={slot.mode} onChange={setMode} className="min-w-0 flex-1 !border-2 !border-sky-500 text-[13px]">
@@ -157,7 +157,7 @@ export function EstimateSimulator() {
 
             <div className="flex flex-1 flex-col bg-[#e5f3fa] px-3 pb-2 pt-3">
               {!supported ? (
-                <p className="rounded-lg bg-white/80 p-4 text-[13px] font-bold leading-relaxed text-slate-600">
+                <p className="rounded-lg bg-white/80 p-4 text-[13px] font-bold leading-relaxed text-slate-800">
                   この区分は訓練版では未対応です。<br />「auスマホ・ケータイ」「UQスマホ」の機変・MNP・新規・番号移行を選ぶと練習できます。
                 </p>
               ) : (
@@ -165,14 +165,14 @@ export function EstimateSimulator() {
                   <div className="flex items-start gap-3">
                     <span className="flex h-[74px] w-[64px] shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#5b2a43] to-[#1b1220] text-white/80"><Smartphone size={34} /></span>
                     <div className="min-w-0 flex-1 space-y-2">
-                      <Select value={input.deviceName} onChange={onDevice} className="w-full !py-2.5 text-[17px] !font-medium">
+                      <Select value={input.deviceName} onChange={onDevice} className="w-full !py-2.5 text-[17px] !font-bold">
                         <option value="">ー選択してくださいー</option>
                         {devicesFor(slot.mode).map((d, i) =>
                           "header" in d ? <option key={i} disabled>{`――${d.header}――`}</option> : <option key={d.name} value={d.name}>{d.name}</option>,
                         )}
                       </Select>
                       <div className="flex items-center gap-2">
-                        <span className="shrink-0 text-[14px]">販売価格</span>
+                        <span className="shrink-0 text-[14px] font-bold">販売価格</span>
                         <div className="flex min-w-0 flex-1 items-center overflow-hidden rounded border border-slate-400 bg-white">
                           <span className="flex h-10 w-10 shrink-0 items-center justify-center border-r border-slate-300 bg-slate-200 text-slate-500"><Grip size={16} /></span>
                           <input
@@ -180,7 +180,7 @@ export function EstimateSimulator() {
                             placeholder="-"
                             value={input.price == null ? "" : input.price.toLocaleString("ja-JP")}
                             onChange={(e) => patch({ price: parseYen(e.target.value) })}
-                            className="min-w-0 flex-1 px-2 py-2 text-right text-[20px] font-medium tabular-nums outline-none"
+                            className="min-w-0 flex-1 px-2 py-2 text-right text-[20px] font-bold tabular-nums outline-none"
                           />
                           <span className="pr-2 text-[14px]">円</span>
                         </div>
@@ -242,8 +242,8 @@ export function EstimateSimulator() {
                       <p className="text-[12px]">(ポイント値引き含む)</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-[22px] font-bold tabular-nums">{device ? device.netBurden.toLocaleString("ja-JP") : "-"} <span className="text-[14px] font-medium">円</span></p>
-                      {device && device.saving > 0 && <p className="text-[17px] font-bold tabular-nums text-red-600">{device.saving.toLocaleString("ja-JP")} <span className="text-[13px] font-medium">円 お得</span></p>}
+                      <p className="text-[22px] font-bold tabular-nums">{device ? device.netBurden.toLocaleString("ja-JP") : "-"} <span className="text-[14px] font-bold">円</span></p>
+                      {device && device.saving > 0 && <p className="text-[17px] font-bold tabular-nums text-red-600">{device.saving.toLocaleString("ja-JP")} <span className="text-[13px] font-bold">円 お得</span></p>}
                     </div>
                   </div>
                 </>
@@ -255,7 +255,7 @@ export function EstimateSimulator() {
               <div className="bg-[#bde3f6] px-3 py-2">
                 <p className="text-[14px] font-black">店頭お支払い額</p>
                 <p className="text-right text-red-600"><span className="text-[34px] font-bold tabular-nums">{device ? device.storeNow.toLocaleString("ja-JP") : "-"}</span> <span className="text-[16px] font-bold">円</span></p>
-                <p className="text-[11px] text-slate-700">(初回のみ{device ? yen(device.firstPayment) : "-円"}{device && device.finalPayment ? `/最終回支払金額${yen(device.finalPayment)}` : ""})</p>
+                <p className="text-[11px] text-slate-900">(初回のみ{device ? yen(device.firstPayment) : "-円"}{device && device.finalPayment ? `/最終回支払金額${yen(device.finalPayment)}` : ""})</p>
               </div>
               <div className="bg-[#bde3f6] px-3 py-2">
                 <p className="text-[14px] font-black">{device && device.count > 1 ? `2〜${device.count - (device.finalPayment ? 1 : 0)}回のお支払い額` : "月々のお支払い額"}</p>
@@ -281,7 +281,7 @@ export function EstimateSimulator() {
                   <span className="w-[120px] shrink-0 text-[13px] leading-tight">インターネット<br />接続サービス</span>
                   <GrayBtn disabled className="min-h-11 flex-1 text-left text-[15px]">{plan && plan.brand === "au" ? "5G NET (料金プランに含む)" : ""}</GrayBtn>
                 </div>
-                <Select value="有" onChange={() => {}} className="w-full !py-2.5 text-[16px] !font-medium">
+                <Select value="有" onChange={() => {}} className="w-full !py-2.5 text-[16px] !font-bold">
                   <option value="有">au PAY カード有</option>
                   <option value="無">au PAY カード無</option>
                 </Select>
@@ -341,7 +341,7 @@ export function EstimateSimulator() {
                   <p className="text-right text-[12.5px]">小計 {result.usage.subtotal != null ? `${result.usage.subtotal.toLocaleString("ja-JP")} 円` : "- 円"}{result.usage.benefit > 0 ? ` ▲${result.usage.benefit.toLocaleString("ja-JP")} 円 お得` : ""}</p>
                   <p className="text-right text-red-600"><span className="mr-2 text-[14px] font-bold">実質</span><span className="text-[34px] font-bold tabular-nums">{result.usage.net != null ? result.usage.net.toLocaleString("ja-JP") : "-"}</span> <span className="text-[15px] font-bold">円</span></p>
                 </div>
-                <p className="mt-1 text-center text-[12px] leading-tight text-slate-700">(初回のご利用料金と併せてのご請求)</p>
+                <p className="mt-1 text-center text-[12px] leading-tight text-slate-900">(初回のご利用料金と併せてのご請求)</p>
                 <p className="mt-1 text-center text-[14px] font-bold text-[#a01637]">Pontaポイント還元 -Pt</p>
               </div>
             </div>
@@ -387,7 +387,7 @@ export function EstimateSimulator() {
           </section>
         </div>
 
-        <p className="mt-2 text-[11px] leading-relaxed text-slate-700">
+        <p className="mt-2 text-[11px] leading-relaxed text-slate-900">
           ※見積りは作成時の情報です。料金や提供条件は変更の可能性があります。<br />※税込価格です。※ポイント数は計算値で、実際と異なることがあります。※訓練用の画面です。実際の見積りは店頭端末で作成してください。
         </p>
       </div>
@@ -532,7 +532,7 @@ function IconBtn({ icon: Icon, onClick }: { icon: typeof Copy; onClick?: () => v
 
 function Select({ value, onChange, children, className = "" }: { value: string; onChange: (v: string) => void; children: React.ReactNode; className?: string }) {
   return (
-    <select value={value} onChange={(e) => onChange(e.target.value)} className={`rounded border border-slate-400 bg-white px-2 py-1.5 font-bold text-slate-800 ${className}`}>
+    <select value={value} onChange={(e) => onChange(e.target.value)} className={`rounded border border-slate-400 bg-white px-2 py-1.5 font-bold text-slate-900 ${className}`}>
       {children}
     </select>
   );
