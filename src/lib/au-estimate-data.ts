@@ -139,35 +139,43 @@ export const PLANS: Plan[] = [
   {
     id: "valuelink-moneykatsu2",
     name: "auバリューリンク マネ活2",
-    // 無し=9,328(公式) / ライト2=10,208(写真) / 通話定額2=未確認
-    price: { オプション無し: 9328, 通話定額ライト2: 10208, 通話定額2: null },
+    // 無し=9,328(公式) / ライト2=10,208(写真) / 通話定額2=9,328+1,980(公式の通話オプション料金)
+    price: { オプション無し: 9328, 通話定額ライト2: 10208, 通話定額2: 11308 },
     includedOptions: MONEKATSU2_INCLUDED,
     src: "photo",
   },
-  ...[
-    "auバリューリンク マネ活2 ALL STARパック",
-    "auバリューリンク マネ活2 ドラマ・バラエティパック",
-    "auバリューリンク マネ活2 Netflixパック(P)",
-    "auバリューリンク マネ活2 DAZNパック",
-    "auバリューリンク マネ活2 with Amazonプライム",
-    "使い放題MAX+ マネ活2",
-    "使い放題MAX+ マネ活2 ALL STARパック",
-    "auバリューリンクプラン",
-    "auバリューリンクプラン ALL STARパック",
-    "auバリューリンクプラン ドラマ・バラエティパック",
-    "auバリューリンクプラン Netflixパック(P)",
-    "auバリューリンクプラン DAZNパック",
-    "auバリューリンクプラン with Amazonプライム",
-    "U12バリュープラン 5G",
-    "U18バリュープラン(ギガ増量) 5G",
-    "シニアバリュープラン 5G",
-    "使い放題MAX+ 5Gパック",
-  ].map<Plan>((name, i) => ({
+  // 以下は au公式「受付中料金プランについて」(掲載日2026年11月30日)の月額(税込・通話オプション無し)。
+  // 通話定額ライト2=+880円 / 通話定額2=+1,980円(auの通話オプション公式ページ)。含まれるオプションは未確認なので空。
+  ...(
+    [
+      ["auバリューリンク マネ活2 ALL STARパック", 13376, true],
+      ["auバリューリンク マネ活2 ドラマ・バラエティパック", 11198, true],
+      ["auバリューリンク マネ活2 Netflixパック(P)", 10626, true],
+      ["auバリューリンク マネ活2 DAZNパック", 12298, true],
+      ["auバリューリンク マネ活2 with Amazonプライム", 10197, true],
+      ["使い放題MAX+ マネ活2", 9108, true],
+      ["使い放題MAX+ マネ活2 ALL STARパック", 13156, true],
+      ["auバリューリンクプラン", 8008, true],
+      ["auバリューリンクプラン ALL STARパック", 12056, true],
+      ["auバリューリンクプラン ドラマ・バラエティパック", 9878, true],
+      ["auバリューリンクプラン Netflixパック(P)", 9306, true],
+      ["auバリューリンクプラン DAZNパック", 10978, true],
+      ["auバリューリンクプラン with Amazonプライム", 8877, true],
+      ["U12バリュープラン 5G", 1870, false],
+      ["U18バリュープラン(ギガ増量) 5G", null, false],
+      ["シニアバリュープラン 5G", 4048, false],
+      ["使い放題MAX+ 5Gパック", null, false],
+    ] as [string, number | null, boolean][]
+  ).map<Plan>(([name, base, callOk], i) => ({
     id: `plan-${i}`,
     name,
-    price: { オプション無し: null, 通話定額ライト2: null, 通話定額2: null },
+    price: {
+      オプション無し: base,
+      通話定額ライト2: base != null && callOk ? base + 880 : null,
+      通話定額2: base != null && callOk ? base + 1980 : null,
+    },
     includedOptions: [],
-    src: "photo",
+    src: base != null ? "official" : "photo",
   })),
 ];
 
