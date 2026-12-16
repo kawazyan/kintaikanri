@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
+import { useEffect, useMemo, useState } from "react";
 import { BarChart3, X, ChevronDown, ChevronLeft, ClipboardPlus, Copy, CloudDownload, CloudUpload, FileText, Grip, HelpCircle, Link2, ListChecks, Pencil, RotateCcw, Search, Smartphone, SquareDashed } from "lucide-react";
 import {
   AU_CALL_OPTIONS,
@@ -57,6 +58,22 @@ function effInput(s: Slot): EstimateInput {
 }
 const freshSlot = (): Slot => ({ mode: SUPPORTED_MODE, input: newEstimateInput() });
 
+/** 入力内容はブラウザのタブを閉じるまで残す(sessionStorage)。サーバーには何も送らない */
+const STORE_KEY = "au-estimate-training-v1";
+function loadSaved(): { slots: Slot[]; active: number } | null {
+  try {
+    const raw = sessionStorage.getItem(STORE_KEY);
+    if (!raw) return null;
+    const v = JSON.parse(raw) as { slots?: Slot[]; active?: number };
+    if (!Array.isArray(v.slots) || v.slots.length !== SLOT_COUNT) return null;
+    // 項目が増えた新しい版でも壊れないよう、足りない項目は初期値で埋める
+    const slots = v.slots.map((x) => ({ mode: typeof x?.mode === "string" ? x.mode : SUPPORTED_MODE, input: { ...newEstimateInput(), ...(x?.input ?? {}) } }));
+    return { slots, active: typeof v.active === "number" && v.active >= 0 && v.active < SLOT_COUNT ? v.active : 0 };
+  } catch {
+    return null;
+  }
+}
+
 const parseYen = (s: string): number | null => {
   const d = s.replace(/[^\d]/g, "");
   return d === "" ? null : Number(d);
@@ -64,12 +81,23 @@ const parseYen = (s: string): number | null => {
 
 type ModalKind = null | "discount" | "payment" | "plan" | "options" | "campaign";
 
-export function EstimateSimulator() {
-  const [slots, setSlots] = useState<Slot[]>(() => Array.from({ length: SLOT_COUNT }, freshSlot));
-  const [active, setActive] = useState(0);
+/** ブラウザ側だけで描画する(保存済みの入力を最初の描画から使うため) */
+export const EstimateSimulator = dynamic(() => Promise.resolve(EstimateSimulatorInner), { ssr: false });
+
+function EstimateSimulatorInner({ standalone = false }: { standalone?: boolean }) {
+  const [saved] = useState(loadSaved);
+  const [slots, setSlots] = useState<Slot[]>(() => saved?.slots ?? Array.from({ length: SLOT_COUNT }, freshSlot));
+  const [active, setActive] = useState(saved?.active ?? 0);
   const [modal, setModal] = useState<ModalKind>(null);
   const [planFilter, setPlanFilter] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(STORE_KEY, JSON.stringify({ slots, active }));
+    } catch {
+      /* 保存できない環境では何もしない */
+    }
+  }, [slots, active]);
 
   const slot = slots[active];
   const supported = isSupportedMode(slot.mode);
@@ -115,9 +143,9 @@ export function EstimateSimulator() {
     <main className="min-h-screen bg-white pb-10 text-[16.8px] font-bold text-slate-900" style={{ "--spacing": "0.3rem" } as React.CSSProperties}>
       {/* 訓練用であることの表示(常に出す) */}
       <div className="sticky top-0 z-30 flex items-center gap-2 bg-slate-900 px-3 py-2 text-[14.4px] font-bold text-white">
-        <Link href="/menu" className="flex items-center gap-1 rounded-md bg-white/10 px-2 py-1"><ChevronLeft size={17} />戻る</Link>
+        {!standalone && <Link href="/menu" className="flex items-center gap-1 rounded-md bg-white/10 px-2 py-1"><ChevronLeft size={17} />戻る</Link>}
         <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[12px] font-black text-slate-900">訓練用</span>
-        <span className="truncate">実際のシステムではありません。入力内容は保存されません。</span>
+        <span className="truncate">実際のシステムではありません。入力内容はこのブラウザ内だけで保持され、ブラウザを閉じると消えます。</span>
       </div>
 
       <div className="pb-2 pl-[26.4px] pr-[14.4px] pt-[4.8px]">
