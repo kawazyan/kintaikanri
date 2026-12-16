@@ -40,6 +40,8 @@ export const SUPPORTED_MODE = "auスマホ・ケータイ 機変";
 export const UQ_NEW_MODES = ["UQスマホ MNP", "UQスマホ 新規"] as const;
 /** 番号移行(UQ)の最終回は機変と同額、機変も同様 */
 export const UQ_CHANGE_MODES = ["UQスマホ 機変", "UQスマホ 番号移行"] as const;
+/** 機種変更の区分(MNP・新規・番号移行・契変は含まない) */
+export const isChangeMode = (m: string) => m.includes("機変");
 export const brandOfMode = (m: string): "au" | "UQ" => (m.startsWith("UQ") ? "UQ" : "au");
 /** MNP・新規・番号移行(機種代金は同額だが、最終回の残価が機変と違う) */
 export const NEW_CONTRACT_MODES = ["auスマホ・ケータイ MNP", "auスマホ・ケータイ 新規※スマートウォッチ含", "auスマホ・ケータイ 番号移行"] as const;
@@ -636,6 +638,8 @@ export const CAMPAIGN_TABS: CampaignTab[] = [
 export type Campaign = {
   id: string;
   tab: CampaignTab;
+  /** 機種変更のときだけ選べる(MNP・新規・番号移行では出さず、金額にも入れない) */
+  onlyChange?: boolean;
   title: string;
   detail: string;
   /** 月額の実質値引き(マネ活特典)。null=訓練版では金額に反映しない */
@@ -652,8 +656,8 @@ export const CAMPAIGNS: Campaign[] = [
   { id: "mane-kaimono", tab: "au マネ活特典", title: "お買い物特典", detail: "最大2,500円相当還元", monthlyBenefit: 2500, src: "photo" },
   { id: "mane-ginko", tab: "au マネ活特典", title: "銀行あずけて特典", detail: "最大550円還元", monthlyBenefit: 550, src: "photo" },
   // ---- CP(端末値引き)
-  { id: "dev-zutto", tab: "CP(端末値引き)", title: "ずっとauでありがとう割", detail: "(端末代金5,500円お値引き) ※適用条件有", monthlyBenefit: null, deviceBenefit: 5500, src: "photo" },
-  { id: "dev-gold", tab: "CP(端末値引き)", title: "機種変更ゴールド割", detail: "(端末代金16,500円お値引き) ※適用条件有", monthlyBenefit: null, deviceBenefit: 16500, src: "official" },
+  { id: "dev-zutto", tab: "CP(端末値引き)", title: "ずっとauでありがとう割", detail: "(端末代金5,500円お値引き) ※適用条件有", monthlyBenefit: null, deviceBenefit: 5500, onlyChange: true, src: "photo" },
+  { id: "dev-gold", tab: "CP(端末値引き)", title: "機種変更ゴールド割", detail: "(端末代金16,500円お値引き) ※適用条件有", monthlyBenefit: null, deviceBenefit: 16500, onlyChange: true, src: "official" },
   // ---- CP(料金値引き)(名称・内容は写真どおり。金額への反映は訓練版では未対応)
   { id: "cp-bike", tab: "CP(料金値引き)", title: "au自転車サポート(年間コース) 10%OFFキャンペーン", detail: "※適用条件有", monthlyBenefit: null, src: "photo" },
   { id: "cp-amazon", tab: "CP(料金値引き)", title: "Amazonプライムお試しキャンペーン", detail: "600円×最大2ヶ月 ※適用条件有", monthlyBenefit: null, src: "photo" },

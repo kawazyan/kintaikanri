@@ -9,6 +9,7 @@ import {
   CAMPAIGNS,
   CAMPAIGN_TABS,
   brandOfMode,
+  isChangeMode,
   devicesFor,
   findDevice,
   DEVICE_MODES,
@@ -31,12 +32,16 @@ import { calcEstimate, newEstimateInput, yen, type EstimateInput } from "@/lib/a
 const SLOT_COUNT = 5;
 type Slot = { mode: string; input: EstimateInput };
 /** 最終回支払金額は機種と契約区分(機変/MNP・新規・番号移行)で違うので、公式の表から出す。無ければ手入力 */
+/** 機種変更のときだけ使えるキャンペーン(ずっとauでありがとう割など)を、機変以外の区分では外す */
+const campaignsFor = (mode: string, ids: string[]) => ids.filter((id) => !CAMPAIGNS.find((c) => c.id === id)?.onlyChange || isChangeMode(mode));
+
 function effInput(s: Slot): EstimateInput {
-  if (!isSupportedMode(s.mode)) return s.input;
+  const base = { ...s.input, campaignIds: campaignsFor(s.mode, s.input.campaignIds) };
+  if (!isSupportedMode(s.mode)) return base;
   const d = findDevice(s.mode, s.input.deviceName);
   const own = isNewContractMode(s.mode) ? d?.finalNew : d?.finalChange;
   const auto = d && own != null && d.price != null && d.price === s.input.price ? own : null;
-  return { ...s.input, needResidual: true, residual: s.input.residual ?? auto };
+  return { ...base, needResidual: true, residual: s.input.residual ?? auto };
 }
 const freshSlot = (): Slot => ({ mode: SUPPORTED_MODE, input: newEstimateInput() });
 
@@ -66,7 +71,7 @@ export function EstimateSimulator() {
     setSlots((all) =>
       all.map((s, i) => {
         if (i !== active) return s;
-        if (brandOfMode(mode) === brandOfMode(s.mode)) return { ...s, mode, input: { ...s.input, residual: null } };
+        if (brandOfMode(mode) === brandOfMode(s.mode)) return { ...s, mode, input: { ...s.input, residual: null, campaignIds: campaignsFor(mode, s.input.campaignIds) } };
         return { mode, input: newEstimateInput() };
       }),
     );
@@ -597,7 +602,7 @@ export function EstimateSimulator() {
       )}
 
       {modal === "campaign" && (
-        <CampaignModal selected={input.campaignIds} onChange={(ids) => patch({ campaignIds: ids })} onClose={() => setModal(null)} />
+        <CampaignModal change={isChangeMode(slot.mode)} selected={input.campaignIds} onChange={(ids) => patch({ campaignIds: ids })} onClose={() => setModal(null)} />
       )}
     </main>
   );
@@ -752,7 +757,7 @@ function OptionsModal({ selected, planIncluded, allPlanIncluded, uq, onChange, o
   );
 }
 
-function CampaignModal({ selected, onChange, onClose }: { selected: string[]; onChange: (ids: string[]) => void; onClose: () => void }) {
+function CampaignModal({ change, selected, onChange, onClose }: { change: boolean; selected: string[]; onChange: (ids: string[]) => void; onClose: () => void }) {
   const [tab, setTab] = useState<CampaignTab>("CP(端末値引き)");
   const [word, setWord] = useState("");
   const [applied, setApplied] = useState("");
@@ -765,7 +770,7 @@ function CampaignModal({ selected, onChange, onClose }: { selected: string[]; on
     "au マネ活特典": "マネ活",
   };
   const q = applied.trim().toLowerCase();
-  const items = CAMPAIGNS.filter((c) => c.tab === tab && (q === "" || `${c.title} ${c.detail}`.toLowerCase().includes(q)));
+  const items = CAMPAIGNS.filter((c) => c.tab === tab && (change || !c.onlyChange) && (q === "" || `${c.title} ${c.detail}`.toLowerCase().includes(q)));
   const toggle = (id: string) => onChange(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
   return (
     <div className="fixed inset-0 z-40 overflow-y-auto bg-black/45 p-3 pt-14" onClick={onClose}>
