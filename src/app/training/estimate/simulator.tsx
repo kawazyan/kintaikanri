@@ -270,7 +270,7 @@ export function EstimateSimulator() {
                   <button type="button" onClick={() => setModal("options")} className="rounded-md bg-slate-200 px-2 py-1 text-[11px] font-bold text-slate-700 active:bg-slate-300">オプション変更</button>
                 </div>
                 <ul className="mt-1 min-h-[88px] space-y-1">
-                  {(plan?.includedOptions ?? []).map((n) => <OptionChip key={n} name={n} price="0円" />)}
+                  {(plan?.includedOptions ?? []).filter((n) => !input.removedIncluded.includes(n)).map((n) => <OptionChip key={n} name={n} price="0円" />)}
                   {OPTIONS.filter((o) => input.optionIds.includes(o.id) && !(plan?.includedOptions ?? []).includes(o.name)).map((o) => (
                     <OptionChip key={o.id} name={o.name} price={o.kind === "once" ? `${yen(o.once ?? 0)}(1回)` : yen(o.monthly)} />
                   ))}
@@ -398,7 +398,7 @@ export function EstimateSimulator() {
                   <button
                     key={p.id}
                     type="button"
-                    onClick={() => patch({ planId: p.id, planPriceManual: null })}
+                    onClick={() => patch({ planId: p.id, planPriceManual: null, removedIncluded: [] })}
                     className={`flex w-full items-center gap-2 rounded border px-2 py-2 text-left text-[12px] font-bold ${input.planId === p.id ? "border-emerald-500 bg-emerald-50" : "border-slate-300 bg-white"}`}
                   >
                     <span className={`h-4 w-4 shrink-0 rounded-full border-2 ${input.planId === p.id ? "border-emerald-600 bg-emerald-600 shadow-[inset_0_0_0_2px_#fff]" : "border-slate-400"}`} />
@@ -441,7 +441,13 @@ export function EstimateSimulator() {
       )}
 
       {modal === "options" && (
-        <OptionsModal selected={input.optionIds} onChange={(ids) => patch({ optionIds: ids })} onClose={() => setModal(null)} />
+        <OptionsModal
+          selected={input.optionIds}
+          planIncluded={(plan?.includedOptions ?? []).filter((n) => !input.removedIncluded.includes(n))}
+          allPlanIncluded={plan?.includedOptions ?? []}
+          onChange={(ids, removed) => patch({ optionIds: ids, removedIncluded: removed })}
+          onClose={() => setModal(null)}
+        />
       )}
 
       {modal === "campaign" && (
@@ -532,9 +538,11 @@ function Field({ label, value, onChange }: { label: string; value: number | null
   );
 }
 
-function OptionsModal({ selected, onChange, onClose }: { selected: string[]; onChange: (ids: string[]) => void; onClose: () => void }) {
-  // 実機と同じく「決定」で反映、「キャンセル」で破棄する
-  const [draft, setDraft] = useState<string[]>(selected);
+function OptionsModal({ selected, planIncluded, allPlanIncluded, onChange, onClose }: { selected: string[]; planIncluded: string[]; allPlanIncluded: string[]; onChange: (ids: string[], removedIncluded: string[]) => void; onClose: () => void }) {
+  // 実機と同じく「決定」で反映、「キャンセル」で破棄する。プランに含むオプションも最初からチェック済みで出て、外せる
+  const idOf = (name: string) => OPTIONS.find((o) => o.name === name)?.id;
+  const planIds = allPlanIncluded.map(idOf).filter((x): x is string => !!x);
+  const [draft, setDraft] = useState<string[]>([...selected, ...planIncluded.map(idOf).filter((x): x is string => !!x)]);
   const [category, setCategory] = useState<OptionKind | "all">("all");
   const [word, setWord] = useState("");
   const [q, setQ] = useState("");
@@ -543,7 +551,13 @@ function OptionsModal({ selected, onChange, onClose }: { selected: string[]; onC
   );
   const toggle = (id: string) => setDraft((d) => (d.includes(id) ? d.filter((x) => x !== id) : [...d, id]));
   return (
-    <Modal title="オプション変更" onClose={onClose} onOk={() => { onChange(draft); onClose(); }} wide>
+    <Modal title="オプション変更" onClose={onClose} onOk={() => {
+        const removed = allPlanIncluded.filter((n) => { const id = idOf(n); return id != null && !draft.includes(id); });
+        onChange(draft.filter((id) => !planIds.includes(id)), removed);
+        onClose();
+      }}
+      wide
+    >
       <div className="grid gap-3 md:grid-cols-2">
         <div>
           <p className="text-[13px] font-black">カテゴリ検索</p>

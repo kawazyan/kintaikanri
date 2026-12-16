@@ -29,6 +29,8 @@ export type EstimateInput = {
   optionIds: string[];
   discountIds: string[];
   campaignIds: string[];
+  /** プランに含まれるオプションのうち、オプション変更で外したもの(名前) */
+  removedIncluded: string[];
   /** 最終回支払金額(スマトク+)。null=機変の標準(機種代金の50%を100円未満切り捨て) */
   residual: number | null;
   /** MNP・新規・番号移行など、残価が機種ごとに違う区分。residual が無いと計算できない */
@@ -161,6 +163,7 @@ export function newEstimateInput(): EstimateInput {
     // 写真ではスマートバリューが最初からONだったので、既定でON
     discountIds: [DEFAULT_DISCOUNT_ID],
     campaignIds: [],
+    removedIncluded: [],
     residual: null,
     needResidual: false,
   };
