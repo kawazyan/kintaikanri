@@ -175,3 +175,14 @@ test("UQ 通話オプション: トクトクプラン2 +660/+880/+1,980、コミ
   assert.equal(u("uq-tokutoku2", "通話放題"), 6028);
   assert.equal(u("uq-komikomi-value", "通話放題"), 4928);
 });
+
+test("CP(端末値引き)は店頭値引きに加算され、端末代金から引かれる", () => {
+  const none = calcDevice({ ...base, price: 268800, program: "通常割賦" as const, count: 0 })!;
+  const cp = calcDevice({ ...base, price: 268800, program: "通常割賦" as const, count: 0, campaignIds: ["dev-gold"] })!;
+  assert.equal(cp.campaignDiscount, 16500);
+  assert.equal(cp.storeNow, none.storeNow - 16500);
+  // 手入力の店頭値引きと合算される
+  const both = calcDevice({ ...base, price: 268800, storeDiscount: 1000, program: "通常割賦" as const, count: 24, campaignIds: ["dev-zutto", "dev-gold"] })!;
+  assert.equal(both.campaignDiscount, 22000);
+  assert.equal(both.netBurden, 268800 - 1000 - 22000);
+});

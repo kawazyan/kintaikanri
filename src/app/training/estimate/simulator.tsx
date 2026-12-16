@@ -16,7 +16,6 @@ import {
   OPTIONS,
   OPTION_KIND_LABEL,
   type OptionKind,
-  INCLUDED_REMOVAL,
   PAYMENT_COUNTS,
   PAYMENT_PROGRAMS,
   PLANS,
@@ -203,7 +202,7 @@ export function EstimateSimulator() {
                     <div className="mt-1.5 flex items-start justify-between gap-2">
                       <GrayBtn onClick={() => setModal("discount")}>割引内訳入力</GrayBtn>
                       <div className="w-[48%] space-y-1 text-[16.8px]">
-                        <p className="flex justify-between"><span>店頭値引き</span><span className="tabular-nums">{input.storeDiscount.toLocaleString("ja-JP")} 円</span></p>
+                        <p className="flex justify-between"><span>店頭値引き</span><span className="tabular-nums">{(input.storeDiscount + (device?.campaignDiscount ?? 0)).toLocaleString("ja-JP")} 円</span></p>
                         <p className="flex justify-between"><span>ポイント値引き</span><span className="tabular-nums">{input.pointDiscount.toLocaleString("ja-JP")} 円</span></p>
                       </div>
                     </div>
@@ -309,19 +308,15 @@ export function EstimateSimulator() {
                   <GrayBtn onClick={() => setModal("options")}>オプション変更</GrayBtn>
                 </div>
                 <ul className="mt-2 min-h-[72px] divide-y divide-dotted divide-slate-300">
-                  {(plan?.includedOptions ?? []).map((n) => {
-                    const removed = input.removedIncluded.includes(n);
-                    const cut = INCLUDED_REMOVAL[n];
-                    return (
-                      <OptionChip
-                        key={n}
-                        name={n}
-                        on={!removed}
-                        price={removed && cut ? `▲${cut.toLocaleString("ja-JP")}円` : "0円"}
-                        onToggle={() => patch({ removedIncluded: removed ? input.removedIncluded.filter((x) => x !== n) : [...input.removedIncluded, n] })}
-                      />
-                    );
-                  })}
+                  {/* 外したプラン含むオプションは一覧から消える(戻すときはオプション変更でチェックを入れる) */}
+                  {(plan?.includedOptions ?? []).filter((n) => !input.removedIncluded.includes(n)).map((n) => (
+                    <OptionChip
+                      key={n}
+                      name={n}
+                      price="0円"
+                      onToggle={() => patch({ removedIncluded: [...input.removedIncluded, n] })}
+                    />
+                  ))}
                   {OPTIONS.filter((o) => input.optionIds.includes(o.id) && !(plan?.includedOptions ?? []).includes(o.name)).map((o) => (
                     <OptionChip key={o.id} name={o.name} price={o.kind === "once" ? `${yen(o.once ?? 0)}(1回)` : yen(o.monthly)} />
                   ))}

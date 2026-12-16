@@ -50,6 +50,8 @@ export type DeviceResult = {
   finalPayment: number;
   /** 総回数 */
   count: number;
+  /** キャンペーン(CP端末値引き)で端末代金から引かれる額。画面の「店頭値引き」に手入力分と合算して表示する */
+  campaignDiscount: number;
   /** 実質負担金(スマトク+は25ヵ月目に返却した場合) */
   netBurden: number;
   /** 返却すると免除される額(スマトク+のみ) */
@@ -70,9 +72,10 @@ export function splitPayments(total: number, n: number): { first: number; rest: 
 export function calcDevice(input: Pick<EstimateInput, "price" | "storeDiscount" | "pointDiscount" | "program" | "count" | "campaignIds" | "residual" | "needResidual">): DeviceResult | null {
   const price = input.price;
   if (price == null || price <= 0) return null;
-  const discount = input.storeDiscount + input.pointDiscount;
+  // CP(端末値引き)は店頭値引きに加算され、端末代金から引かれる
+  const campaignDiscount = CAMPAIGNS.filter((c) => input.campaignIds.includes(c.id)).reduce((s, c) => s + (c.deviceBenefit ?? 0), 0);
+  const discount = input.storeDiscount + campaignDiscount + input.pointDiscount;
   const net = Math.max(0, price - discount);
-  const deviceBenefit = CAMPAIGNS.filter((c) => input.campaignIds.includes(c.id)).reduce((s, c) => s + (c.deviceBenefit ?? 0), 0);
 
   if (input.program === "スマトク+") {
     // 最終回=機種代金の50%(割引は24回の払い分から引く)
@@ -88,7 +91,8 @@ export function calcDevice(input: Pick<EstimateInput, "price" | "storeDiscount" 
       monthlyPayment: s.rest,
       finalPayment: residual,
       count: SMATOKU_COUNT,
-      netBurden: Math.max(0, part - deviceBenefit),
+      campaignDiscount,
+      netBurden: part,
       saving: residual,
       extFirst: ext.first,
       extMonthly: ext.rest,
@@ -97,10 +101,10 @@ export function calcDevice(input: Pick<EstimateInput, "price" | "storeDiscount" 
   }
 
   if (input.count === 0) {
-    return { storeNow: net, firstPayment: 0, monthlyPayment: 0, finalPayment: 0, count: 0, netBurden: Math.max(0, net - deviceBenefit), saving: 0, extFirst: 0, extMonthly: 0, extCount: 0 };
+    return { storeNow: net, firstPayment: 0, monthlyPayment: 0, finalPayment: 0, count: 0, campaignDiscount, netBurden: net, saving: 0, extFirst: 0, extMonthly: 0, extCount: 0 };
   }
   const s = splitPayments(net, input.count);
-  return { storeNow: 0, firstPayment: s.first, monthlyPayment: s.rest, finalPayment: 0, count: input.count, netBurden: Math.max(0, net - deviceBenefit), saving: 0, extFirst: 0, extMonthly: 0, extCount: 0 };
+  return { storeNow: 0, firstPayment: s.first, monthlyPayment: s.rest, finalPayment: 0, count: input.count, campaignDiscount, netBurden: net, saving: 0, extFirst: 0, extMonthly: 0, extCount: 0 };
 }
 
 export type UsageResult = {
