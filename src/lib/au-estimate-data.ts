@@ -514,7 +514,7 @@ export const OPTIONS: OptionItem[] = [
   { id: "smart-support", name: "auスマートサポート", monthly: 418, note: "初月〜3ヶ月間で3,300円 / 4ヶ月目以降418円(訓練版は418円で計算)", src: "photo" },
   // ---- 月額オプション(追加)
   { id: "netflix-prem-bundle", name: "Netflix(プレミアム)(バンドルプラン用)", monthly: 1400, src: "photo" },
-  { id: "netflix-std-bundle", name: "Netflix(スタンダード)(バンドルプラン用)", monthly: 700, src: "photo" },
+  { id: "netflix-std-bundle", name: "Netflix(スタンダード)(バンドルプラン用)", monthly: 890, src: "photo" },
   { id: "kokusai", name: "au国際通話定額(使い放題MAX/ピタットプランなど)", monthly: 980, note: "初月:無料 2ヶ月目以降:980円(訓練版は980円で計算)", src: "photo" },
   // ---- プランに含む(0円)
   { id: "inc-ponta", name: "Pontaパス(プランに含む)", monthly: 0, kind: "included", src: "photo" },
