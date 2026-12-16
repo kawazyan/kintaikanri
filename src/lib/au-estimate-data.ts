@@ -187,6 +187,8 @@ export const DEVICES: (Device | { header: string })[] = [
   { header: "OPPO" },
   { name: "OPPO Reno13 A OPG05", price: 31900, src: "official", asOf: "au端末体系表 2026年11月26日版", finalNew: 9853, finalChange: 6600 },
   { name: "OPPO Find X9 OPG07", price: 112800, src: "official", asOf: "au端末体系表 2026年11月26日版", finalNew: 40000, finalChange: 40000 },
+  // 参考資料(2026-12-17「au端末価格・スマトク負担額一覧」)より。総額199,800円・負担額129,800円(全契約種別)から最終回=70,000円を逆算。端末体系表には未掲載なので、実機で要確認
+  { name: "OPPO Find X10", price: 199800, src: "derived", asOf: "参考資料 2026年12月17日時点", finalNew: 70000, finalChange: 70000 },
   { name: "OPPO A5 5G OPG06", price: 22001, src: "official", asOf: "au端末体系表 2026年11月26日版", finalNew: 5454, finalChange: 5454 },
   { header: "motorola" },
   { name: "motorola razr 60 ultra", price: 189800, src: "official", asOf: "au端末体系表 2026年11月26日版", finalNew: 50000, finalChange: 50000 },
