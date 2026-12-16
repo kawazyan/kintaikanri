@@ -28,11 +28,12 @@ import { calcEstimate, newEstimateInput, yen, type EstimateInput } from "@/lib/a
 
 const SLOT_COUNT = 4;
 type Slot = { mode: string; input: EstimateInput };
-/** MNP・新規・番号移行は最終回の残価が機種ごとに違うので、公式の実質負担額から出す(無ければ手入力) */
+/** 最終回支払金額は機種と契約区分(機変/MNP・新規・番号移行)で違うので、公式の表から出す。無ければ手入力 */
 function effInput(s: Slot): EstimateInput {
-  if (!isNewContractMode(s.mode)) return s.input;
+  if (!isSupportedMode(s.mode)) return s.input;
   const d = DEVICES.find((x): x is Device => "name" in x && x.name === s.input.deviceName);
-  const auto = d && d.mnpBurden != null && d.price != null && d.price === s.input.price ? d.price - d.mnpBurden : null;
+  const own = isNewContractMode(s.mode) ? d?.finalNew : d?.finalChange;
+  const auto = d && own != null && d.price != null && d.price === s.input.price ? own : null;
   return { ...s.input, needResidual: true, residual: s.input.residual ?? auto };
 }
 const freshSlot = (): Slot => ({ mode: SUPPORTED_MODE, input: newEstimateInput() });
@@ -53,7 +54,6 @@ export function EstimateSimulator() {
   const slot = slots[active];
   const supported = isSupportedMode(slot.mode);
   const input = slot.input;
-  const newContract = isNewContractMode(slot.mode);
   const result = useMemo(() => calcEstimate(effInput(slot)), [slot]);
 
   const patch = (p: Partial<EstimateInput>) =>
@@ -179,8 +179,8 @@ export function EstimateSimulator() {
                       const d = DEVICES.find((x): x is Device => "name" in x && x.name === input.deviceName);
                       return d?.asOf && d.price === input.price ? <p className="text-[10px] font-bold text-slate-500">公式価格表({d.asOf})の金額です。実機と違う場合は直接入力してください。</p> : null;
                     })()}
-                    {newContract && input.deviceName && !result.device && input.price != null && (
-                      <p className="text-[10px] font-bold text-amber-700">この機種の{slot.mode.replace("auスマホ・ケータイ ", "").replace("※スマートウォッチ含", "")}の価格は未確認です。「分割支払金入力」で最終回支払金額を入力してください。</p>
+                    {input.deviceName && !result.device && input.price != null && (
+                      <p className="text-[10px] font-bold text-amber-700">この機種の「{slot.mode.replace("auスマホ・ケータイ ", "").replace("※スマートウォッチ含", "")}」の最終回支払金額は未確認です。「分割支払金入力」で最終回支払金額を入力してください。</p>
                     )}
                     {input.deviceName && DEVICES.find((d) => "name" in d && d.name === input.deviceName && d.price == null) && (
                       <p className="text-[10px] font-bold text-amber-700">この機種の価格は未登録です。実機の画面を見て販売価格を入力してください。</p>
