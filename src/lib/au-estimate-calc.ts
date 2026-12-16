@@ -3,7 +3,7 @@ import {
   CAMPAIGNS,
   CONTRACT_FEE,
   DEFAULT_DISCOUNT_ID,
-  DISCOUNTS,
+  discountsFor,
   OPTIONS,
   PLANS,
   SMATOKU_COUNT,
@@ -116,7 +116,7 @@ export function calcUsage(input: Pick<EstimateInput, "planId" | "callOption" | "
   const plan = PLANS.find((p) => p.id === input.planId);
   const planPrice = plan ? (plan.price[input.callOption] ?? input.planPriceManual) : null;
   const optionsTotal = OPTIONS.filter((o) => input.optionIds.includes(o.id)).reduce((s, o) => s + o.monthly, 0);
-  const discount = DISCOUNTS.filter((d) => input.discountIds.includes(d.id)).reduce((s, d) => s + d.monthly, 0);
+  const discount = discountsFor(plan).filter((d) => input.discountIds.includes(d.id)).reduce((s, d) => s + d.monthly, 0);
   const campaign = CAMPAIGNS.filter((c) => input.campaignIds.includes(c.id)).reduce((s, c) => s + (c.monthlyBenefit ?? 0), 0);
   // ★ UNEXPLAINED_BENEFIT: 写真の数字(▲6,800円)に合わせるための暫定。マネ活特典を選んだときだけ加える
   const hasMane = CAMPAIGNS.some((c) => c.tab === "au マネ活特典" && input.campaignIds.includes(c.id));

@@ -206,9 +206,15 @@ export const CONTRACT_FEE = 4950; // 写真:契約事務手数料 4,950円
 
 // ---------------------------------------------------------------- 料金プラン
 
+export type PlanKind = "moneykatsu" | "valuelink" | "maxplus" | "u18" | "u12" | "senior" | "uq-tokutoku2" | "uq-komikomi";
+
 export type Plan = {
   id: string;
   name: string;
+  /** 割引の出し分けに使うプラン種別 */
+  kind: PlanKind;
+  /** au / UQ */
+  brand: "au" | "UQ";
   /** 通話オプション別の月額。キー=通話オプション名。null=未確認 */
   price: Record<string, number | null>;
   /** プランに含まれるオプション(画面の「オプションサービス」に自動表示) */
@@ -226,11 +232,30 @@ const MONEKATSU2_INCLUDED = [
   "地震の備えサポート(プランに含む)",
 ];
 
+function planKindOf(name: string): PlanKind {
+  if (name.includes("マネ活2")) return "moneykatsu";
+  if (name.startsWith("auバリューリンクプラン")) return "valuelink";
+  if (name.startsWith("使い放題MAX+")) return "maxplus";
+  if (name.startsWith("U12")) return "u12";
+  if (name.startsWith("U18")) return "u18";
+  return "senior";
+}
+
+/** バリューリンクプラン(マネ活なし)に含まれるオプション。au公式ページの「コミコミ」のうち、オプション欄の名前が確認できているもの */
+const VALUELINK_INCLUDED = [
+  "Pontaパス(プランに含む)",
+  "au Starlink Direct(プランに含む)",
+  "au 5G Fast Lane(プランに含む)",
+  "au 海外放題 毎月15日分無料(プランに含む)",
+];
+
 /** 料金プラン一覧。価格が確認できたのは マネ活2 だけ。ほかは選べるが月額は手入力 */
 export const PLANS: Plan[] = [
   {
     id: "valuelink-moneykatsu2",
     name: "auバリューリンク マネ活2",
+    kind: "moneykatsu",
+    brand: "au",
     // 無し=9,328(公式) / ライト2=10,208(写真) / 通話定額2=9,328+1,980(公式の通話オプション料金)
     price: { オプション無し: 9328, 通話定額ライト2: 10208, 通話定額2: 11308 },
     includedOptions: MONEKATSU2_INCLUDED,
@@ -261,14 +286,35 @@ export const PLANS: Plan[] = [
   ).map<Plan>(([name, base, callOk], i) => ({
     id: `plan-${i}`,
     name,
+    brand: "au",
+    kind: planKindOf(name),
     price: {
       オプション無し: base,
       通話定額ライト2: base != null && callOk ? base + 880 : null,
       通話定額2: base != null && callOk ? base + 1980 : null,
     },
-    includedOptions: [],
+    includedOptions: planKindOf(name) === "valuelink" ? VALUELINK_INCLUDED : [],
     src: base != null ? "official" : "photo",
   })),
+  // UQ mobile(UQ公式 2026年12月確認。通話オプションの料金は未確認なので手入力)
+  {
+    id: "uq-tokutoku2",
+    name: "UQ mobile トクトクプラン2",
+    brand: "UQ",
+    kind: "uq-tokutoku2",
+    price: { オプション無し: 4048, 通話定額ライト2: null, 通話定額2: null },
+    includedOptions: [],
+    src: "official",
+  },
+  {
+    id: "uq-komikomi-value",
+    name: "UQ mobile コミコミプランバリュー",
+    brand: "UQ",
+    kind: "uq-komikomi",
+    price: { オプション無し: 3828, 通話定額ライト2: null, 通話定額2: null },
+    includedOptions: [],
+    src: "official",
+  },
 ];
 
 // ---------------------------------------------------------------- オプション
@@ -366,11 +412,52 @@ export const OPTIONS: OptionItem[] = [
 
 // ---------------------------------------------------------------- 割引サービス
 
-export type Discount = { id: string; name: string; monthly: number; src: Src };
-export const DISCOUNTS: Discount[] = [
-  { id: "smart-value", name: "auスマートバリュー", monthly: 1100, src: "photo" },
-];
+export type Discount = {
+  id: string;
+  name: string;
+  monthly: number;
+  /** 同じ group の割引はどれか1つだけ選べる */
+  group?: string;
+  src: Src;
+};
 export const DEFAULT_DISCOUNT_ID = "smart-value";
+
+const OFFICIAL = "official" as const;
+
+/**
+ * プランごとに使える割引サービスと金額(au・UQ公式。税込)。
+ * - マネ活系は家族割プラス等と併用できない場合があるため、スマートバリューだけ(写真どおり)
+ * - シニアバリューの割引は公式で金額が確認できていないため出さない
+ */
+export function discountsFor(plan: Plan | undefined): Discount[] {
+  const smart: Discount = { id: "smart-value", name: "auスマートバリュー", monthly: 1100, src: "photo" };
+  const aupay = (monthly: number): Discount => ({ id: "aupay-card", name: "au PAY カードお支払い割", monthly, src: OFFICIAL });
+  const family = (two: number, three: number): Discount[] => [
+    { id: "family-2", name: "家族割プラス(2人)", monthly: two, group: "family", src: OFFICIAL },
+    { id: "family-3", name: "家族割プラス(3人以上)", monthly: three, group: "family", src: OFFICIAL },
+  ];
+  switch (plan?.kind) {
+    case undefined:
+    case "moneykatsu":
+      return [smart];
+    case "valuelink":
+    case "maxplus":
+      return [smart, ...family(660, 1210), aupay(220)];
+    case "u18":
+      return [{ ...smart, monthly: 550 }, ...family(220, 550), aupay(220)];
+    case "u12":
+      return [{ id: "u12-family", name: "U12家族割", monthly: 1100, src: OFFICIAL }, aupay(220)];
+    case "uq-tokutoku2":
+      return [
+        { id: "uq-home", name: "自宅セット割", monthly: 1100, group: "uq-set", src: OFFICIAL },
+        { id: "uq-family", name: "家族セット割", monthly: 550, group: "uq-set", src: OFFICIAL },
+        aupay(220),
+      ];
+    case "uq-komikomi":
+    case "senior":
+      return [];
+  }
+}
 
 // ---------------------------------------------------------------- キャンペーン
 

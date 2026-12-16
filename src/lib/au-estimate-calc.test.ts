@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { calcDevice, calcEstimate, newEstimateInput, splitPayments } from "./au-estimate-calc";
+import { calcDevice, calcEstimate, calcUsage, newEstimateInput, splitPayments } from "./au-estimate-calc";
+import { PLANS } from "./au-estimate-data";
 
 const base = { storeDiscount: 0, pointDiscount: 0, program: "スマトク+" as const, count: 24, campaignIds: [], residual: null, needResidual: false };
 
@@ -110,4 +111,28 @@ test("公式PDF(2026年7月・10月時点)の機種別 最終回で、初回・�
     assert.equal(c.firstPayment, cf, `${price} 機変 初回`);
     assert.equal(c.monthlyPayment, cr, `${price} 機変 月々`);
   }
+});
+
+test("割引: プラン別の金額(au・UQ公式)", async () => {
+  const { PLANS, discountsFor } = await import("./au-estimate-data");
+  const by = (name: string) => PLANS.find((p) => p.name === name);
+  const amt = (name: string, id: string) => discountsFor(by(name)).find((d) => d.id === id)?.monthly;
+  assert.equal(amt("auバリューリンクプラン", "family-2"), 660);
+  assert.equal(amt("auバリューリンクプラン", "family-3"), 1210);
+  assert.equal(amt("auバリューリンクプラン", "aupay-card"), 220);
+  assert.equal(amt("使い放題MAX+ マネ活2", "family-3"), undefined);
+  assert.equal(amt("U18バリュープラン(ギガ増量) 5G", "family-3"), 550);
+  assert.equal(amt("U18バリュープラン(ギガ増量) 5G", "smart-value"), 550);
+  assert.equal(amt("U12バリュープラン 5G", "u12-family"), 1100);
+  assert.equal(amt("UQ mobile トクトクプラン2", "uq-home"), 1100);
+  assert.equal(amt("UQ mobile トクトクプラン2", "uq-family"), 550);
+  assert.equal(discountsFor(by("UQ mobile コミコミプランバリュー")).length, 0);
+});
+
+test("割引: バリューリンク(マネ活なし)で家族割3人以上+スマートバリュー+カード割", () => {
+  const plan = PLANS.find((p) => p.name === "auバリューリンクプラン")!;
+  const u = calcUsage({ ...newEstimateInput(), planId: plan.id, discountIds: ["smart-value", "family-3", "aupay-card"] });
+  assert.equal(u.planPrice, 8008);
+  assert.equal(u.net, 8008 - 1100 - 1210 - 220); // 公式の支払例 5,478円
+  assert.equal(u.net, 5478);
 });

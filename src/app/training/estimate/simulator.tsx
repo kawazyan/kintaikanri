@@ -7,10 +7,9 @@ import {
   CALL_OPTIONS,
   CAMPAIGNS,
   CAMPAIGN_TABS,
-  DEFAULT_DISCOUNT_ID,
   DEVICES,
   DEVICE_MODES,
-  DISCOUNTS,
+  discountsFor,
   OPTIONS,
   OPTION_KIND_LABEL,
   type OptionKind,
@@ -278,23 +277,26 @@ export function EstimateSimulator() {
               </div>
 
               <div className="flex items-center gap-2">
-                <b className="w-24 shrink-0 text-rose-800">割引サービス</b>
-                <div className="flex flex-1 items-center gap-2">
-                  <Select
-                    value={input.discountIds[0] ?? ""}
-                    onChange={(v) => patch({ discountIds: v ? [v] : [] })}
-                    className="min-w-0 flex-1"
-                  >
-                    <option value="">なし</option>
-                    {DISCOUNTS.map((d) => <option key={d.id} value={d.id}>{`${d.name} ▲${d.monthly.toLocaleString("ja-JP")}円`}</option>)}
-                  </Select>
-                  <button
-                    type="button"
-                    onClick={() => patch({ discountIds: input.discountIds.length ? [] : [DEFAULT_DISCOUNT_ID] })}
-                    className={`rounded px-2 py-1.5 text-[11px] font-black text-white ${input.discountIds.length ? "bg-red-500" : "bg-slate-400"}`}
-                  >
-                    {input.discountIds.length ? "ON" : "OFF"}
-                  </button>
+                <b className="w-24 shrink-0 self-start pt-1 text-rose-800">割引サービス</b>
+                <div className="flex flex-1 flex-col gap-1">
+                  {discountsFor(plan).length === 0 && <p className="rounded border border-slate-300 bg-white/70 px-2 py-1.5 text-slate-400">このプランで選べる割引はありません</p>}
+                  {discountsFor(plan).map((d) => {
+                    const on = input.discountIds.includes(d.id);
+                    return (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() => {
+                          const rest = input.discountIds.filter((id) => id !== d.id && !(d.group && discountsFor(plan).find((x) => x.id === id)?.group === d.group));
+                          patch({ discountIds: on ? rest : [...rest, d.id] });
+                        }}
+                        className={`flex items-center justify-between gap-2 rounded border px-2 py-1.5 text-left font-bold ${on ? "border-red-400 bg-white" : "border-slate-300 bg-white/70 text-slate-500"}`}
+                      >
+                        <span className="min-w-0">{d.name} <span className="tabular-nums">▲{d.monthly.toLocaleString("ja-JP")}円</span></span>
+                        <span className={`shrink-0 rounded px-2 py-0.5 text-[11px] font-black text-white ${on ? "bg-red-500" : "bg-slate-400"}`}>{on ? "ON" : "OFF"}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -398,7 +400,7 @@ export function EstimateSimulator() {
                   <button
                     key={p.id}
                     type="button"
-                    onClick={() => patch({ planId: p.id, planPriceManual: null, removedIncluded: [] })}
+                    onClick={() => patch({ planId: p.id, planPriceManual: null, removedIncluded: [], discountIds: input.discountIds.filter((id) => discountsFor(p).some((d) => d.id === id)) })}
                     className={`flex w-full items-center gap-2 rounded border px-2 py-2 text-left text-[12px] font-bold ${input.planId === p.id ? "border-emerald-500 bg-emerald-50" : "border-slate-300 bg-white"}`}
                   >
                     <span className={`h-4 w-4 shrink-0 rounded-full border-2 ${input.planId === p.id ? "border-emerald-600 bg-emerald-600 shadow-[inset_0_0_0_2px_#fff]" : "border-slate-400"}`} />
