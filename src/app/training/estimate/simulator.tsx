@@ -18,6 +18,8 @@ import {
   PAYMENT_PROGRAMS,
   PLANS,
   SUPPORTED_MODE,
+  isNewContractMode,
+  isSupportedMode,
   type CampaignTab,
   type Device,
   type PaymentProgram,
@@ -26,6 +28,13 @@ import { calcEstimate, newEstimateInput, yen, type EstimateInput } from "@/lib/a
 
 const SLOT_COUNT = 4;
 type Slot = { mode: string; input: EstimateInput };
+/** MNP・新規・番号移行は最終回の残価が機種ごとに違うので、公式の実質負担額から出す(無ければ手入力) */
+function effInput(s: Slot): EstimateInput {
+  if (!isNewContractMode(s.mode)) return s.input;
+  const d = DEVICES.find((x): x is Device => "name" in x && x.name === s.input.deviceName);
+  const auto = d && d.mnpBurden != null && d.price != null && d.price === s.input.price ? d.price - d.mnpBurden : null;
+  return { ...s.input, needResidual: true, residual: s.input.residual ?? auto };
+}
 const freshSlot = (): Slot => ({ mode: SUPPORTED_MODE, input: newEstimateInput() });
 
 const parseYen = (s: string): number | null => {
@@ -42,9 +51,10 @@ export function EstimateSimulator() {
   const [notice, setNotice] = useState("");
 
   const slot = slots[active];
-  const supported = slot.mode === SUPPORTED_MODE;
+  const supported = isSupportedMode(slot.mode);
   const input = slot.input;
-  const result = useMemo(() => calcEstimate(input), [input]);
+  const newContract = isNewContractMode(slot.mode);
+  const result = useMemo(() => calcEstimate(effInput(slot)), [slot]);
 
   const patch = (p: Partial<EstimateInput>) =>
     setSlots((all) => all.map((s, i) => (i === active ? { ...s, input: { ...s.input, ...p } } : s)));
@@ -55,7 +65,7 @@ export function EstimateSimulator() {
 
   const onDevice = (name: string) => {
     const d = DEVICES.find((x): x is Device => "name" in x && x.name === name);
-    patch({ deviceName: name, price: d?.price ?? null });
+    patch({ deviceName: name, price: d?.price ?? null, residual: null });
   };
 
   const copyToNext = () => {
@@ -67,7 +77,7 @@ export function EstimateSimulator() {
   const reset = () => setSlots((all) => all.map((s, i) => (i === active ? freshSlot() : s)));
 
   const tabTotal = (s: Slot) => {
-    const r = calcEstimate(s.input);
+    const r = calcEstimate(effInput(s));
     return r.monthlyTotal == null && !r.device ? null : r;
   };
 
@@ -141,7 +151,7 @@ export function EstimateSimulator() {
 
             {!supported ? (
               <p className="mt-4 rounded-lg bg-white/80 p-4 text-[12px] font-bold leading-relaxed text-slate-600">
-                この区分は訓練版では未対応です。<br />「{SUPPORTED_MODE}」を選ぶと練習できます。
+                この区分は訓練版では未対応です。<br />「auスマホ・ケータイ」の機変・MNP・新規・番号移行を選ぶと練習できます。
               </p>
             ) : (
               <>
@@ -169,6 +179,9 @@ export function EstimateSimulator() {
                       const d = DEVICES.find((x): x is Device => "name" in x && x.name === input.deviceName);
                       return d?.asOf && d.price === input.price ? <p className="text-[10px] font-bold text-slate-500">公式価格表({d.asOf})の金額です。実機と違う場合は直接入力してください。</p> : null;
                     })()}
+                    {newContract && input.deviceName && !result.device && input.price != null && (
+                      <p className="text-[10px] font-bold text-amber-700">この機種の{slot.mode.replace("auスマホ・ケータイ ", "").replace("※スマートウォッチ含", "")}の価格は未確認です。「分割支払金入力」で最終回支払金額を入力してください。</p>
+                    )}
                     {input.deviceName && DEVICES.find((d) => "name" in d && d.name === input.deviceName && d.price == null) && (
                       <p className="text-[10px] font-bold text-amber-700">この機種の価格は未登録です。実機の画面を見て販売価格を入力してください。</p>
                     )}
@@ -366,7 +379,12 @@ export function EstimateSimulator() {
               </Select>
             </label>
           )}
-          {input.program === "スマトク+" && <p className="text-[11px] text-slate-500">スマトク+は24回払い(最終回=機種代金の50%)です。</p>}
+          {input.program === "スマトク+" && (
+            <>
+              <p className="text-[11px] text-slate-500">スマトク+は24回払いです。最終回は、機変なら機種代金の50%(100円未満切り捨て)、MNP・新規・番号移行は機種ごとに違います。</p>
+              <Field label="最終回支払金額(空欄=自動)" value={input.residual} onChange={(v) => patch({ residual: v })} />
+            </>
+          )}
         </Modal>
       )}
 

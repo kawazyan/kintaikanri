@@ -37,6 +37,10 @@ export const DEVICE_MODES = [
 
 /** 訓練で実際に計算できる区分。それ以外は選べるが「訓練版では未対応」と表示する */
 export const SUPPORTED_MODE = "auスマホ・ケータイ 機変";
+/** MNP・新規・番号移行(機種代金は同額だが、最終回の残価が機変と違う) */
+export const NEW_CONTRACT_MODES = ["auスマホ・ケータイ MNP", "auスマホ・ケータイ 新規※スマートウォッチ含", "auスマホ・ケータイ 番号移行"] as const;
+export const isSupportedMode = (m: string) => m === SUPPORTED_MODE || (NEW_CONTRACT_MODES as readonly string[]).includes(m);
+export const isNewContractMode = (m: string) => (NEW_CONTRACT_MODES as readonly string[]).includes(m);
 
 export type Device = {
   name: string;
@@ -45,6 +49,8 @@ export type Device = {
   src?: Src;
   /** 公式価格表の時点。実機と違う場合があるので画面に注記する */
   asOf?: string;
+  /** MNP・新規・番号移行で25ヵ月目に返却した場合の実質負担額(スマトク+)。未確認は undefined */
+  mnpBurden?: number;
 };
 
 /** 機種一覧(写真の並び順)。価格は確認できた機種(iPhone 18 Pro / 18 Pro Max)だけ入れ、他は null(手入力) */
@@ -54,14 +60,14 @@ export const DEVICES: (Device | { header: string })[] = [
   { name: "iPhone Duo 512GB", price: 459800, src: "official", asOf: "2026年10月14日時点" },
   { name: "iPhone Duo 1TB", price: 534800, src: "official", asOf: "2026年10月14日時点" },
   { name: "iPhone Duo 2TB", price: 649800, src: "official", asOf: "2026年10月14日時点" },
-  { name: "iPhone 18 Pro 256GB", price: 268800, src: "photo" },
-  { name: "iPhone 18 Pro 512GB", price: 315800, src: "official" },
-  { name: "iPhone 18 Pro 1TB", price: 402800, src: "official" },
-  { name: "iPhone 18 Pro 2TB", price: 519800, src: "official" },
-  { name: "iPhone 18 Pro Max 256GB", price: 295900, src: "official" },
-  { name: "iPhone 18 Pro Max 512GB", price: 339900, src: "official" },
-  { name: "iPhone 18 Pro Max 1TB", price: 427900, src: "official" },
-  { name: "iPhone 18 Pro Max 2TB", price: 544900, src: "official" },
+  { name: "iPhone 18 Pro 256GB", price: 268800, src: "photo", mnpBurden: 66900 },
+  { name: "iPhone 18 Pro 512GB", price: 315800, src: "official", mnpBurden: 135900 },
+  { name: "iPhone 18 Pro 1TB", price: 402800, src: "official", mnpBurden: 179400 },
+  { name: "iPhone 18 Pro 2TB", price: 519800, src: "official", mnpBurden: 237900 },
+  { name: "iPhone 18 Pro Max 256GB", price: 295900, src: "official", mnpBurden: 126000 },
+  { name: "iPhone 18 Pro Max 512GB", price: 339900, src: "official", mnpBurden: 148000 },
+  { name: "iPhone 18 Pro Max 1TB", price: 427900, src: "official", mnpBurden: 192000 },
+  { name: "iPhone 18 Pro Max 2TB", price: 544900, src: "official", mnpBurden: 250500 },
   { name: "iPhone 17e 256GB", price: 127900, src: "official", asOf: "2026年7月時点" },
   { name: "iPhone 17e 512GB", price: 169900, src: "official", asOf: "2026年7月時点" },
   { name: "iPhone 17 256GB", price: 168300, src: "official", asOf: "2026年7月時点" },

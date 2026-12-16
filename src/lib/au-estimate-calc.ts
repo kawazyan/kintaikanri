@@ -29,6 +29,10 @@ export type EstimateInput = {
   optionIds: string[];
   discountIds: string[];
   campaignIds: string[];
+  /** 最終回支払金額(スマトク+)。null=機変の標準(機種代金の50%を100円未満切り捨て) */
+  residual: number | null;
+  /** MNP・新規・番号移行など、残価が機種ごとに違う区分。residual が無いと計算できない */
+  needResidual: boolean;
 };
 
 export type DeviceResult = {
@@ -58,7 +62,7 @@ export function splitPayments(total: number, n: number): { first: number; rest: 
   return { first: total - rest * (n - 1), rest };
 }
 
-export function calcDevice(input: Pick<EstimateInput, "price" | "storeDiscount" | "pointDiscount" | "program" | "count" | "campaignIds">): DeviceResult | null {
+export function calcDevice(input: Pick<EstimateInput, "price" | "storeDiscount" | "pointDiscount" | "program" | "count" | "campaignIds" | "residual" | "needResidual">): DeviceResult | null {
   const price = input.price;
   if (price == null || price <= 0) return null;
   const discount = input.storeDiscount + input.pointDiscount;
@@ -67,7 +71,9 @@ export function calcDevice(input: Pick<EstimateInput, "price" | "storeDiscount" 
 
   if (input.program === "スマトク+") {
     // 最終回=機種代金の50%(割引は24回の払い分から引く)
-    const residual = Math.floor(price * SMATOKU_RESIDUAL_RATE);
+    if (input.needResidual && input.residual == null) return null;
+    // 標準は機種代金の50%を100円未満切り捨て(18 Pro/Pro Max 機変8機種で公式と一致を確認)
+    const residual = input.residual ?? Math.floor((price * SMATOKU_RESIDUAL_RATE) / 100) * 100;
     const part = Math.max(0, net - residual); // 2〜23回目+初回で払う分
     const s = splitPayments(part, SMATOKU_COUNT - 1);
     const ext = splitPayments(residual, SMATOKU_COUNT);
@@ -155,6 +161,8 @@ export function newEstimateInput(): EstimateInput {
     // 写真ではスマートバリューが最初からONだったので、既定でON
     discountIds: [DEFAULT_DISCOUNT_ID],
     campaignIds: [],
+    residual: null,
+    needResidual: false,
   };
 }
 

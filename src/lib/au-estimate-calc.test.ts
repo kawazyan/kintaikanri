@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { calcDevice, calcEstimate, newEstimateInput, splitPayments } from "./au-estimate-calc";
 
-const base = { storeDiscount: 0, pointDiscount: 0, program: "スマトク+" as const, count: 24, campaignIds: [] };
+const base = { storeDiscount: 0, pointDiscount: 0, program: "スマトク+" as const, count: 24, campaignIds: [], residual: null, needResidual: false };
 
 test("スマトク+: iPhone 18 Pro 機種変更の4容量が公式の月額と一致する", () => {
   // 出典: au公式発表(iphone-mania 2026-09-12 掲載の表)。初回/2〜23回目/25ヵ月目に返却した場合の実質負担額
@@ -46,4 +46,39 @@ test("端数は初回に寄せる", () => {
 
 test("価格が未入力なら端末は計算しない", () => {
   assert.equal(calcDevice({ ...base, price: null }), null);
+});
+
+test("機種変更: Pro Max 4容量の最終回(50%を100円未満切り捨て)が公式と一致する", () => {
+  // 出典: iphone-mania 2026-09-12 掲載のau公式価格(初回/2〜23回目)
+  const cases = [
+    { price: 295900, first: 6452, rest: 6434 },
+    { price: 339900, first: 7398, rest: 7391 },
+    { price: 427900, first: 9312, rest: 9304 },
+    { price: 544900, first: 11866, rest: 11847 },
+  ];
+  for (const c of cases) {
+    const r = calcDevice({ ...base, price: c.price })!;
+    assert.equal(r.firstPayment, c.first, `${c.price} 初回`);
+    assert.equal(r.monthlyPayment, c.rest, `${c.price} 月々`);
+  }
+});
+
+test("MNP・新規・番号移行: 実質負担額から最終回を出すと公式の月額と一致する", () => {
+  const cases = [
+    { price: 268800, burden: 66900, first: 2924, rest: 2908 },
+    { price: 315800, burden: 135900, first: 5924, rest: 5908 },
+    { price: 402800, burden: 179400, first: 7800, rest: 7800 },
+    { price: 519800, burden: 237900, first: 10354, rest: 10343 },
+    { price: 295900, burden: 126000, first: 5484, rest: 5478 },
+    { price: 339900, burden: 148000, first: 6452, rest: 6434 },
+    { price: 427900, burden: 192000, first: 8366, rest: 8347 },
+    { price: 544900, burden: 250500, first: 10898, rest: 10891 },
+  ];
+  for (const c of cases) {
+    const r = calcDevice({ ...base, price: c.price, residual: c.price - c.burden, needResidual: true })!;
+    assert.equal(r.firstPayment, c.first, `${c.price} 初回`);
+    assert.equal(r.monthlyPayment, c.rest, `${c.price} 月々`);
+    assert.equal(r.netBurden, c.burden, `${c.price} 実質`);
+  }
+  assert.equal(calcDevice({ ...base, price: 268800, needResidual: true }), null); // 残価が未確認なら出さない
 });
