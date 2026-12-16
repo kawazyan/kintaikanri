@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { calcDevice, calcEstimate, calcUsage, newEstimateInput, splitPayments } from "./au-estimate-calc";
-import { PLANS } from "./au-estimate-data";
+import { PLANS, discountsFor } from "./au-estimate-data";
 
 const base = { storeDiscount: 0, pointDiscount: 0, program: "スマトク+" as const, count: 24, campaignIds: [], residual: null, needResidual: false };
 
@@ -126,7 +126,12 @@ test("割引: プラン別の金額(au・UQ公式)", async () => {
   assert.equal(amt("U12バリュープラン 5G", "u12-family"), 1100);
   assert.equal(amt("UQ mobile トクトクプラン2", "uq-home"), 1100);
   assert.equal(amt("UQ mobile トクトクプラン2", "uq-family"), 550);
-  assert.equal(discountsFor(by("UQ mobile コミコミプランバリュー")).length, 0);
+  // コミコミプランバリュー: UQコミコミおトク割▲660 / UQ親子応援割▲1,100(自宅・家族セット割などは対象外)
+  assert.equal(amt("UQ mobile コミコミプランバリュー", "uq-otoku"), 660);
+  assert.equal(amt("UQ mobile コミコミプランバリュー", "uq-oyako"), 1100);
+  assert.equal(amt("UQ mobile コミコミプランバリュー", "uq-home"), undefined);
+  assert.equal(amt("UQ mobile トクトクプラン2", "uq-oyako"), 1100);
+  assert.equal(amt("UQ mobile トクトクプラン2", "uq-60"), 1100);
 });
 
 test("割引: バリューリンク(マネ活なし)で家族割3人以上+スマートバリュー+カード割", () => {
@@ -185,4 +190,12 @@ test("CP(端末値引き)は店頭値引きに加算され、端末代金から�
   const both = calcDevice({ ...base, price: 268800, storeDiscount: 1000, program: "通常割賦" as const, count: 24, campaignIds: ["dev-zutto", "dev-gold"] })!;
   assert.equal(both.campaignDiscount, 22000);
   assert.equal(both.netBurden, 268800 - 1000 - 22000);
+});
+
+test("UQ: コミコミおトク割で3,828→3,168円、5GB以下割引と親子応援割は併用不可", () => {
+  const n = newEstimateInput();
+  const r = calcUsage({ ...n, planId: "uq-komikomi-value", callOption: "オプション無し", discountIds: ["uq-otoku"], aupay: false });
+  assert.equal(r.net, 3168);
+  const d = discountsFor(PLANS.find((p) => p.id === "uq-tokutoku2"));
+  assert.equal(d.find((x) => x.id === "uq-5gb")?.group, d.find((x) => x.id === "uq-oyako")?.group);
 });

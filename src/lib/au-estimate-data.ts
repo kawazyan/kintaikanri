@@ -401,6 +401,16 @@ export const PLANS: Plan[] = [
     includedOptions: ["Pontaパス(プランに含む)"], // 公式: Pontaパス付き(1回10分以内の国内通話無料も含む)
     src: "official",
   },
+  {
+    id: "uq-komikomi-oyako",
+    name: "UQ mobile コミコミプランバリュー(親子応援プラン)",
+    brand: "UQ",
+    kind: "uq-komikomi",
+    // 35GB+3年間有効の300GB。基本料金はコミコミプランバリューと同じ3,828円(参考資料より。公式の確認はできていない)
+    price: { オプション無し: 3828, 通話放題: 3828 + 1100 },
+    includedOptions: ["Pontaパス(プランに含む)"],
+    src: "derived",
+  },
 ];
 
 // ---------------------------------------------------------------- オプション
@@ -418,11 +428,19 @@ export type OptionItem = {
   once?: number;
   /** 画面に出す補足(実機の表記どおり) */
   note?: string;
+  /** UQ mobileだけで選べるオプション(auのプランでは出さない) */
+  uqOnly?: boolean;
   src: Src;
 };
 
 /** UQ mobileで選べることを公式の発表・説明で確認できたオプションだけ。これ以外(au専用かどうか未確認のもの含む)はUQのプラン選択時は出さない。UQ公式の一覧が取得できなかったため、分かり次第ここへ追加する */
-export const UQ_OPTION_IDS: string[] = ["kosho", "anshin", "tsukaikata"];
+export const UQ_OPTION_IDS: string[] = [
+  "kosho", "anshin", "tsukaikata", // 月額は端末・加入時期で変わる(参考資料: 故障紛失ワイド 1,590〜1,790円 / 安心サポートパック Android 1,012円〜・iPhone 1,611円〜)。画面の金額はau共通の値
+  "ponta-pass", "amazon", "apple-one", "apple-music", "youtube", "piccoma700",
+  "google-basic", "google-std", "google-plus", "google-pro",
+  "denwa-kihon-v", "rusuban",
+  "uq-warikomi", "uq-sansha", "uq-meiwaku", "uq-zouryo2", "uq-sec", "uq-navi", "uq-mail",
+];
 
 export const OPTION_KIND_LABEL: Record<OptionKind, string> = {
   monthly: "月額オプション",
@@ -442,6 +460,14 @@ export const OPTIONS: OptionItem[] = [
   { id: "bike-year", name: "au自転車サポート(年間コース)", monthly: 495, src: "photo" },
   { id: "bike-normal", name: "au自転車サポート(通常コース)", monthly: 550, src: "photo" },
   { id: "ponta-pass", name: "Pontaパス", monthly: 548, src: "photo" },
+  // UQ mobile専用(参考資料「UQモバイル 料金プラン・オプション・割引一覧」2026-12-16。公式での再確認は未)
+  { id: "uq-warikomi", name: "割込通話サービス", monthly: 220, uqOnly: true, src: "derived" },
+  { id: "uq-sansha", name: "三者通話サービス", monthly: 220, uqOnly: true, src: "derived" },
+  { id: "uq-meiwaku", name: "迷惑電話撃退サービス", monthly: 110, uqOnly: true, src: "derived" },
+  { id: "uq-zouryo2", name: "増量オプションⅡ(+5GB)", monthly: 550, uqOnly: true, src: "derived" },
+  { id: "uq-sec", name: "安心セキュリティセット", monthly: 330, uqOnly: true, src: "derived" },
+  { id: "uq-navi", name: "安心ナビ", monthly: 330, uqOnly: true, src: "derived" },
+  { id: "uq-mail", name: "メールサービス(@uqmobile.jp)", monthly: 220, uqOnly: true, src: "derived" },
   { id: "apple-one-cont", name: "Apple One(継続用)(※ALL STARパック3のみ対象)", monthly: 120, src: "photo" },
   { id: "apple-one", name: "Apple One(※ALL STARパック3は対象外)", monthly: 1350, src: "photo" },
   { id: "google-basic", name: "Google One(ベーシック)", monthly: 290, src: "photo" },
@@ -518,6 +544,9 @@ const OFFICIAL = "official" as const;
  * - マネ活系は家族割プラス等と併用できない場合があるため、スマートバリューだけ(写真どおり)
  * - シニアバリュー: スマートバリュー1,100円 と auじぶん銀行お支払い割220円(au公式の料金例 4,048→2,728円で確認)
  */
+/** UQ親子応援割: 5〜18歳の利用者とその家族が対象。加入翌月から最大12カ月、月1,100円引き。5GB以下割引とは併用不可(出典: k-tai.watch.impress.co.jp 2026-11-18) */
+const UQ_OYAKO = { id: "uq-oyako", name: "UQ親子応援割", monthly: 1100, group: "uq-5gb-oyako", src: "official" as const };
+
 export function discountsFor(plan: Plan | undefined): Discount[] {
   const smart: Discount = { id: "smart-value", name: "auスマートバリュー", monthly: 1100, src: "photo" };
   const aupay = (monthly: number): Discount => ({ id: "aupay-card", name: "au PAY カードお支払い割", monthly, src: OFFICIAL });
@@ -541,13 +570,17 @@ export function discountsFor(plan: Plan | undefined): Discount[] {
         { id: "uq-home", name: "自宅セット割", monthly: 1100, group: "uq-set", src: OFFICIAL },
         { id: "uq-family", name: "家族セット割", monthly: 550, group: "uq-set", src: OFFICIAL },
         // 月のデータ利用量が5GB以下の月だけ引かれる(UQ公式の料金例: 自宅セット割 5GB以下 1,628円 / 家族セット割 5GB以下 2,178円)
-        { id: "uq-5gb", name: "データ利用量5GB以下割引", monthly: 1100, src: OFFICIAL },
+        { id: "uq-5gb", name: "データ利用量5GB以下割引", monthly: 1100, group: "uq-5gb-oyako", src: OFFICIAL },
+        UQ_OYAKO,
+        // 通話放題を付けた60歳以上の方が対象(通話放題 1,980→880円)
+        { id: "uq-60", name: "60歳以上通話割(通話放題のとき)", monthly: 1100, src: "derived" },
         aupay(220),
       ];
     case "senior":
       return [smart, { id: "jibun-bank", name: "auじぶん銀行お支払い割", monthly: 220, src: OFFICIAL }];
     case "uq-komikomi":
-      return [];
+      // UQコミコミおトク割: 新規加入から最大13カ月(au PAY ゴールドカードなら14カ月目以降も継続)。出典: k-tai.watch.impress.co.jp 2026-06-22 / ascii.jp
+      return [{ id: "uq-otoku", name: "UQコミコミおトク割", monthly: 660, src: OFFICIAL }, UQ_OYAKO];
   }
 }
 

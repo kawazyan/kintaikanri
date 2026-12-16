@@ -701,7 +701,7 @@ function OptionsModal({ selected, planIncluded, allPlanIncluded, uq, onChange, o
   // UQのプランのときは、UQで選べるオプションと、そのプランに含まれるオプションだけを出す
   const uqIds = [...UQ_OPTION_IDS, ...planIds];
   const list = OPTIONS.filter(
-    (o) => (!uq || uqIds.includes(o.id)) && (category === "all" || (o.kind ?? "monthly") === category) && o.name.toLowerCase().includes(q.trim().toLowerCase()),
+    (o) => (uq ? uqIds.includes(o.id) : !o.uqOnly) && (category === "all" || (o.kind ?? "monthly") === category) && o.name.toLowerCase().includes(q.trim().toLowerCase()),
   );
   const toggle = (id: string) => setDraft((d) => (d.includes(id) ? d.filter((x) => x !== id) : [...d, id]));
   return (
