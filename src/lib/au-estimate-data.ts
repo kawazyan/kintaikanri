@@ -421,6 +421,9 @@ export type OptionItem = {
   src: Src;
 };
 
+/** UQ mobileで選べることを公式の発表・説明で確認できたオプションだけ。これ以外(au専用かどうか未確認のもの含む)はUQのプラン選択時は出さない。UQ公式の一覧が取得できなかったため、分かり次第ここへ追加する */
+export const UQ_OPTION_IDS: string[] = ["kosho", "anshin", "tsukaikata"];
+
 export const OPTION_KIND_LABEL: Record<OptionKind, string> = {
   monthly: "月額オプション",
   included: "プランに含む(0円)",

@@ -18,6 +18,7 @@ import {
   type OptionKind,
   PAYMENT_COUNTS,
   PAYMENT_PROGRAMS,
+  UQ_OPTION_IDS,
   PLANS,
   SUPPORTED_MODE,
   isNewContractMode,
@@ -589,6 +590,7 @@ export function EstimateSimulator() {
           selected={input.optionIds}
           planIncluded={(plan?.includedOptions ?? []).filter((n) => !input.removedIncluded.includes(n))}
           allPlanIncluded={plan?.includedOptions ?? []}
+          uq={brandOfMode(slot.mode) === "UQ"}
           onChange={(ids, removed) => patch({ optionIds: ids, removedIncluded: removed })}
           onClose={() => setModal(null)}
         />
@@ -688,7 +690,7 @@ function Field({ label, value, onChange }: { label: string; value: number | null
   );
 }
 
-function OptionsModal({ selected, planIncluded, allPlanIncluded, onChange, onClose }: { selected: string[]; planIncluded: string[]; allPlanIncluded: string[]; onChange: (ids: string[], removedIncluded: string[]) => void; onClose: () => void }) {
+function OptionsModal({ selected, planIncluded, allPlanIncluded, uq, onChange, onClose }: { selected: string[]; planIncluded: string[]; allPlanIncluded: string[]; uq: boolean; onChange: (ids: string[], removedIncluded: string[]) => void; onClose: () => void }) {
   // 実機と同じく「決定」で反映、「キャンセル」で破棄する。プランに含むオプションも最初からチェック済みで出て、外せる
   const idOf = (name: string) => OPTIONS.find((o) => o.name === name)?.id;
   const planIds = allPlanIncluded.map(idOf).filter((x): x is string => !!x);
@@ -696,8 +698,10 @@ function OptionsModal({ selected, planIncluded, allPlanIncluded, onChange, onClo
   const [category, setCategory] = useState<OptionKind | "all">("all");
   const [word, setWord] = useState("");
   const [q, setQ] = useState("");
+  // UQのプランのときは、UQで選べるオプションと、そのプランに含まれるオプションだけを出す
+  const uqIds = [...UQ_OPTION_IDS, ...planIds];
   const list = OPTIONS.filter(
-    (o) => (category === "all" || (o.kind ?? "monthly") === category) && o.name.toLowerCase().includes(q.trim().toLowerCase()),
+    (o) => (!uq || uqIds.includes(o.id)) && (category === "all" || (o.kind ?? "monthly") === category) && o.name.toLowerCase().includes(q.trim().toLowerCase()),
   );
   const toggle = (id: string) => setDraft((d) => (d.includes(id) ? d.filter((x) => x !== id) : [...d, id]));
   return (
