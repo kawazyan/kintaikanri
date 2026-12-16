@@ -151,8 +151,8 @@ function EstimateSimulatorInner({ standalone = false }: { standalone?: boolean }
 
       <div className="pb-2 pl-[26.4px] pr-[14.4px] pt-[4.8px]">
         {/* タイトル行 */}
-        <div className="flex h-[42px] items-center gap-[12px]">
-          <h1 className="mr-auto text-[30px] font-black leading-none tracking-tight">お支払い目安額</h1>
+        <div className="flex min-h-[42px] flex-wrap items-center gap-[12px]">
+          <h1 className="mr-auto whitespace-nowrap text-[30px] font-black leading-none tracking-tight">お支払い目安額</h1>
           <ToolBtn icon={Link2} label="回線紐づけ" disabled />
           <ToolBtn icon={FileText} label="お支払い目安額(固定)" disabled />
           <ToolBtn icon={ListChecks} label="サマリ表示" disabled />
@@ -162,8 +162,8 @@ function EstimateSimulatorInner({ standalone = false }: { standalone?: boolean }
         {notice && <p className="mt-1 text-right text-[14.4px] font-bold text-emerald-700">{notice}</p>}
 
         {/* タブ行(5枠)+ コピー・アイコン群。下は赤い線 */}
-        <div className="mt-[8.4px] flex items-end border-b-[3.6px] border-red-500">
-          <div className="grid flex-1 grid-cols-5 gap-x-[8.4px]">
+        <div className="mt-[8.4px] flex flex-wrap items-end border-b-[3.6px] border-red-500">
+          <div className="grid min-w-[700px] flex-1 grid-cols-5 gap-x-[8.4px]">
             {slots.map((s, i) => {
               const r = tabTotal(s);
               const on = i === active;
@@ -172,11 +172,11 @@ function EstimateSimulatorInner({ standalone = false }: { standalone?: boolean }
                   key={i}
                   type="button"
                   onClick={() => { setActive(i); setNotice(""); }}
-                  className={`flex h-[61.2px] items-center gap-2 rounded-t-lg border-2 border-b-0 px-2 py-1.5 ${on ? "border-red-500 bg-white" : "border-transparent bg-[#d3d5d8]"}`}
+                  className={`flex min-h-[61.2px] items-center gap-2 rounded-t-lg border-2 border-b-0 px-2 py-1.5 ${on ? "border-red-500 bg-white" : "border-transparent bg-[#d3d5d8]"}`}
                 >
                   <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded border-2 text-[16.8px] ${on ? "border-red-500 bg-white text-red-500" : "border-slate-400 bg-white"}`}>{on ? "✓" : ""}</span>
                   <span className={`min-w-0 flex-1 text-center leading-tight ${on ? "text-red-600" : "text-slate-900"}`}>
-                    {r ? <span className="block text-[14.4px] font-bold">{s.mode}</span> : null}
+                    {r ? <span className="block break-words text-[14.4px] font-bold leading-[1.15] [overflow-wrap:anywhere] 2xl:text-[14.4px] max-[1500px]:text-[12px]">{s.mode}</span> : null}
                     <span className={`block text-[18px] ${on ? "font-bold" : ""}`}>{r?.monthlyTotal != null ? yen(r.monthlyTotal) : "-円"}</span>
                   </span>
                 </button>
@@ -463,7 +463,7 @@ function EstimateSimulatorInner({ standalone = false }: { standalone?: boolean }
           {/* ================= 右: キャンペーン / +1collection / 合計 ================= */}
           <section className="flex flex-col gap-1.5">
             <div className="flex min-h-[240px] flex-1 flex-col bg-[#dfebb9]">
-              <div className="flex h-[62.4px] items-center justify-between px-3">
+              <div className="flex min-h-[62.4px] items-center justify-between gap-2 px-3">
                 <h2 className="text-[21.6px] font-black text-[#3b5a12]">キャンペーン関連</h2>
                 <GrayBtn onClick={() => setModal("campaign")}>追加/変更</GrayBtn>
               </div>
@@ -697,7 +697,7 @@ function ToolBtn({ icon: Icon, label, onClick, disabled, badge }: { icon: typeof
       type="button"
       onClick={onClick}
       disabled={disabled && !onClick}
-      className="flex h-[42px] items-center gap-1.5 rounded-lg border border-slate-400 bg-gradient-to-b from-[#f4f4f4] to-[#d4d4d4] px-3 text-[18px] font-bold text-slate-800 shadow-sm enabled:active:brightness-90"
+      className="flex h-[42px] items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-400 bg-gradient-to-b from-[#f4f4f4] to-[#d4d4d4] px-3 text-[18px] font-bold text-slate-800 shadow-sm enabled:active:brightness-90"
     >
       <Icon size={20} className="text-red-600" />{label}
       {badge ? <span className="flex h-6 w-6 items-center justify-center rounded-full bg-red-600 text-[15.6px] font-black text-white">{badge}</span> : null}
