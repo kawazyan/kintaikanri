@@ -33,14 +33,20 @@ const SLOT_COUNT = 5;
 type Slot = { mode: string; input: EstimateInput };
 /** 最終回支払金額は機種と契約区分(機変/MNP・新規・番号移行)で違うので、公式の表から出す。無ければ手入力 */
 /** 機種変更のときだけ使えるキャンペーン(ずっとauでありがとう割など)を、機変以外の区分では外す */
-const campaignsFor = (mode: string, ids: string[]) => ids.filter((id) => !CAMPAIGNS.find((c) => c.id === id)?.onlyChange || isChangeMode(mode));
+/** au マネ活特典は、マネ活のプラン(マネ活2系)のときだけ出る */
+const isManePlan = (planId: string | null) => PLANS.find((p) => p.id === planId)?.kind === "moneykatsu";
+const campaignsFor = (mode: string, ids: string[], planId: string | null) =>
+  ids.filter((id) => {
+    const c = CAMPAIGNS.find((x) => x.id === id);
+    return (!c?.onlyChange || isChangeMode(mode)) && (c?.tab !== "au マネ活特典" || isManePlan(planId));
+  });
 
 function effInput(s: Slot): EstimateInput {
   // 緑チェックを外した項目は、表示は残すが金額には入れない
   const off = s.input.offIds;
   const base = {
     ...s.input,
-    campaignIds: campaignsFor(s.mode, s.input.campaignIds).filter((id) => !off.includes(`cp:${id}`)),
+    campaignIds: campaignsFor(s.mode, s.input.campaignIds, s.input.planId).filter((id) => !off.includes(`cp:${id}`)),
     optionIds: s.input.optionIds.filter((id) => !off.includes(`opt:${id}`)),
     removedIncluded: [...s.input.removedIncluded, ...off.filter((k) => k.startsWith("inc:")).map((k) => k.slice(4))],
   };
@@ -78,7 +84,7 @@ export function EstimateSimulator() {
     setSlots((all) =>
       all.map((s, i) => {
         if (i !== active) return s;
-        if (brandOfMode(mode) === brandOfMode(s.mode)) return { ...s, mode, input: { ...s.input, residual: null, campaignIds: campaignsFor(mode, s.input.campaignIds) } };
+        if (brandOfMode(mode) === brandOfMode(s.mode)) return { ...s, mode, input: { ...s.input, residual: null, campaignIds: campaignsFor(mode, s.input.campaignIds, s.input.planId) } };
         return { mode, input: newEstimateInput() };
       }),
     );
@@ -434,7 +440,7 @@ export function EstimateSimulator() {
                 <GrayBtn onClick={() => setModal("campaign")}>追加/変更</GrayBtn>
               </div>
               <ul className="m-1.5 mt-0 flex-1 space-y-2.5 bg-[#f3f8e3] p-3">
-                {CAMPAIGNS.filter((c) => campaignsFor(slot.mode, input.campaignIds).includes(c.id)).map((c) => (
+                {CAMPAIGNS.filter((c) => campaignsFor(slot.mode, input.campaignIds, input.planId).includes(c.id)).map((c) => (
                   <li key={c.id} className={`flex items-start gap-3 text-[18px] leading-tight ${input.offIds.includes(`cp:${c.id}`) ? "text-slate-400" : ""}`}>
                     <button type="button" onClick={() => toggleOff(`cp:${c.id}`)} className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded text-[18px] ${input.offIds.includes(`cp:${c.id}`) ? "border-2 border-slate-400 bg-white" : "bg-[#0a9b5c] text-white"}`}>{input.offIds.includes(`cp:${c.id}`) ? "" : "✓"}</button>
                     <span>{c.title}<span className="block text-[16.8px]">{c.detail}</span></span>
@@ -521,7 +527,7 @@ export function EstimateSimulator() {
         const callList = CALL_OPTIONS.filter((c) => (plan ? plan.price[c] !== undefined : AU_CALL_OPTIONS.includes(c as (typeof AU_CALL_OPTIONS)[number])));
         const close = () => { setPlanFilter(null); setModal(null); };
         const selectPlan = (p: (typeof plans)[number]) =>
-          patch({ planId: p.id, callOption: p.price[input.callOption] === undefined ? "オプション無し" : input.callOption, planPriceManual: null, removedIncluded: [], offIds: input.offIds.filter((k) => !k.startsWith("inc:")), discountIds: input.discountIds.filter((id) => discountsFor(p).some((d) => d.id === id)) });
+          patch({ planId: p.id, campaignIds: campaignsFor(slot.mode, input.campaignIds, p.id), callOption: p.price[input.callOption] === undefined ? "オプション無し" : input.callOption, planPriceManual: null, removedIncluded: [], offIds: input.offIds.filter((k) => !k.startsWith("inc:")), discountIds: input.discountIds.filter((id) => discountsFor(p).some((d) => d.id === id)) });
         const radio = (on: boolean) => (
           <span className={`block h-[26px] w-[26px] shrink-0 rounded-full border-2 ${on ? "border-[#3d6b1f] bg-[#3d6b1f] shadow-[inset_0_0_0_4px_#e3f4e3]" : "border-slate-400 bg-white"}`} />
         );
@@ -616,7 +622,7 @@ export function EstimateSimulator() {
       )}
 
       {modal === "campaign" && (
-        <CampaignModal change={isChangeMode(slot.mode)} selected={input.campaignIds} onChange={(ids) => patch({ campaignIds: ids, offIds: input.offIds.filter((k) => !k.startsWith("cp:") || ids.includes(k.slice(3))) })} onClose={() => setModal(null)} />
+        <CampaignModal change={isChangeMode(slot.mode)} mane={isManePlan(input.planId)} selected={input.campaignIds} onChange={(ids) => patch({ campaignIds: ids, offIds: input.offIds.filter((k) => !k.startsWith("cp:") || ids.includes(k.slice(3))) })} onClose={() => setModal(null)} />
       )}
     </main>
   );
@@ -771,7 +777,7 @@ function OptionsModal({ selected, planIncluded, allPlanIncluded, uq, onChange, o
   );
 }
 
-function CampaignModal({ change, selected, onChange, onClose }: { change: boolean; selected: string[]; onChange: (ids: string[]) => void; onClose: () => void }) {
+function CampaignModal({ change, mane, selected, onChange, onClose }: { change: boolean; mane: boolean; selected: string[]; onChange: (ids: string[]) => void; onClose: () => void }) {
   const [tab, setTab] = useState<CampaignTab>("CP(端末値引き)");
   const [word, setWord] = useState("");
   const [applied, setApplied] = useState("");
@@ -801,7 +807,7 @@ function CampaignModal({ change, selected, onChange, onClose }: { change: boolea
           <button type="button" onClick={() => { setWord(""); setApplied(""); }} className="mb-2 rounded-md bg-slate-100 px-6 py-3 text-[20px] text-slate-400">検索リセット</button>
         </div>
         <div className="mt-6 flex gap-3 border-b-[3px] border-[#e4572e]">
-          {CAMPAIGN_TABS.map((t) => (
+          {CAMPAIGN_TABS.filter((t) => mane || t !== "au マネ活特典").map((t) => (
             <button
               key={t}
               type="button"
