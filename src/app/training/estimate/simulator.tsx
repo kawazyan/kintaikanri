@@ -29,6 +29,7 @@ import {
   type PaymentProgram,
 } from "@/lib/au-estimate-data";
 import { calcEstimate, newEstimateInput, yen, type EstimateInput } from "@/lib/au-estimate-calc";
+import { COLLECTION_CATEGORIES, COLLECTION_COUNTS, COLLECTION_MAX, TAG_FAMILIES, categoryOf, collectionTags, familyOf, makerOfTag, COLLECTION_MAKERS, type CollectionItem } from "@/lib/au-collection";
 
 const SLOT_COUNT = 5;
 type Slot = { mode: string; input: EstimateInput };
@@ -79,7 +80,7 @@ const parseYen = (s: string): number | null => {
   return d === "" ? null : Number(d);
 };
 
-type ModalKind = null | "discount" | "payment" | "plan" | "options" | "campaign";
+type ModalKind = null | "discount" | "payment" | "plan" | "options" | "campaign" | "collection";
 
 /** ブラウザ側だけで描画する(保存済みの入力を最初の描画から使うため) */
 export const EstimateSimulator = dynamic(() => Promise.resolve(EstimateSimulatorInner), { ssr: false });
@@ -317,7 +318,7 @@ function EstimateSimulatorInner({ standalone = false }: { standalone?: boolean }
             <div className="grid grid-cols-2 gap-px bg-white/70 text-[#0b4a73]">
               <div className="bg-[#bde3f6] px-3 py-2">
                 <p className="text-[16.8px] font-black">店頭お支払い額</p>
-                <p className="text-right text-red-600"><span className="text-[40.8px] font-bold tabular-nums">{device ? device.storeNow.toLocaleString("ja-JP") : "-"}</span> <span className="text-[19.2px] font-bold">円</span></p>
+                <p className="text-right text-red-600"><span className="text-[40.8px] font-bold tabular-nums">{device || input.collection.length > 0 ? ((device?.storeNow ?? 0) + result.collection.storeNow).toLocaleString("ja-JP") : "-"}</span> <span className="text-[19.2px] font-bold">円</span></p>
                 <p className="text-[13.2px] text-slate-900">(初回のみ{device ? yen(device.firstPayment) : "-円"}{device && device.finalPayment ? `/最終回支払金額${yen(device.finalPayment)}` : ""})</p>
               </div>
               <div className="bg-[#bde3f6] px-3 py-2">
@@ -478,13 +479,28 @@ function EstimateSimulatorInner({ standalone = false }: { standalone?: boolean }
             <div className="bg-[#f7efba]">
               <div className="flex items-center justify-between px-3 py-2.5">
                 <h2 className="text-[21.6px] font-black text-[#6b4b0a]">au +1collection</h2>
-                <GrayBtn disabled>追加/変更</GrayBtn>
+                <GrayBtn onClick={() => setModal("collection")}>追加/変更</GrayBtn>
               </div>
-              <div className="mx-1.5 min-h-[144px] bg-[#fdfbee] p-2 text-[14.4px] text-slate-500">訓練版では未対応です。</div>
+              <div className="mx-1.5 min-h-[144px] bg-[#fdfbee] p-2 text-[16.8px]">
+                {input.collection.length === 0 ? (
+                  <p className="text-[14.4px] text-slate-500">商品が選ばれていません。「追加/変更」から選びます。</p>
+                ) : (
+                  <ul className="space-y-1.5">
+                    {input.collection.map((c) => (
+                      <li key={c.id} className="flex items-start justify-between gap-2 leading-tight">
+                        <span className="min-w-0 text-[15.6px]">{c.name}</span>
+                        <span className="shrink-0 tabular-nums">{yen(c.price)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
               <div className="px-3 pb-3">
-                <Select value="" onChange={() => {}} className="mt-2 w-24 !py-2"><option value="" /></Select>
-                <div className="mt-2 flex items-center justify-between text-[16.8px]"><span>月々のお支払い額</span><span className="text-[24px] font-bold text-red-600">- 円</span></div>
-                <p className="text-right text-[14.4px]">(初回のみ-円)</p>
+                <Select value={String(input.collectionCount)} onChange={(v) => patch({ collectionCount: Number(v) })} className="mt-2 w-32 !py-2">
+                  {COLLECTION_COUNTS.map((n) => <option key={n} value={n}>{n === 0 ? "一括" : `${n}回`}</option>)}
+                </Select>
+                <div className="mt-2 flex items-center justify-between text-[16.8px]"><span>{input.collectionCount === 0 ? "店頭でお支払い" : "月々のお支払い額"}</span><span className="text-[24px] font-bold text-red-600">{input.collection.length === 0 ? "- 円" : yen(input.collectionCount === 0 ? result.collection.storeNow : result.collection.monthly)}</span></div>
+                <p className="text-right text-[14.4px]">{input.collectionCount === 0 ? `(合計${input.collection.length === 0 ? "-円" : yen(result.collection.total)})` : `(初回のみ${input.collection.length === 0 ? "-円" : yen(result.collection.first)})`}</p>
               </div>
             </div>
             <div className="bg-[#f7d6d6] px-3 py-2.5">
@@ -646,6 +662,10 @@ function EstimateSimulatorInner({ standalone = false }: { standalone?: boolean }
           }
           onClose={() => setModal(null)}
         />
+      )}
+
+      {modal === "collection" && (
+        <CollectionModal deviceName={input.deviceName} selected={input.collection} onChange={(collection) => patch({ collection })} onClose={() => setModal(null)} />
       )}
 
       {modal === "campaign" && (
@@ -867,6 +887,127 @@ function CampaignModal({ mode, planId, selected, onChange, onClose }: { mode: st
         <div className="mt-6 flex flex-wrap justify-center gap-10 border-t border-slate-300 pt-8">
           <button type="button" onClick={onClose} className="flex h-[78px] w-[340px] items-center justify-center gap-6 rounded-md bg-[#0b5fc4] text-[26px] font-bold text-white shadow"><span>‹</span>キャンセル</button>
           <button type="button" onClick={onClose} className="flex h-[78px] w-[340px] items-center justify-center gap-6 rounded-md bg-[#e4572e] text-[26px] font-bold text-white shadow"><span>›</span>決定</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+/* ------------------------------------------------------------------ +1collection 商品選択 */
+type CatalogItem = CollectionItem & { tags: string[]; cat: string };
+const PAGE = 60;
+
+function CollectionModal({ deviceName, selected, onChange, onClose }: { deviceName: string; selected: CollectionItem[]; onChange: (items: CollectionItem[]) => void; onClose: () => void }) {
+  // 商品一覧(約2,900件)は大きいので、この画面を開いたときに読み込む
+  const [catalog, setCatalog] = useState<CatalogItem[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    import("@/lib/au-collection-data.json").then((m) => {
+      const rows = m.default as [string, number][];
+      if (alive) setCatalog(rows.map(([name, price], id) => ({ id, name, price, tags: collectionTags(name), cat: categoryOf(name) })));
+    });
+    return () => { alive = false; };
+  }, []);
+
+  const [draft, setDraft] = useState<CollectionItem[]>(selected);
+  const [word, setWord] = useState("");
+  const [applied, setApplied] = useState("");
+  const [cat, setCat] = useState("");
+  // 選んでいる機種の商品から始める(機種が決まっていればメーカー・機種を最初から絞る)
+  const first = useMemo(() => collectionTags(deviceName)[0] ?? "", [deviceName]);
+  const [maker, setMaker] = useState<string>(first ? (makerOfTag(first) ?? "") : "");
+  const [model, setModel] = useState<string>(first);
+  const [shown, setShown] = useState(PAGE);
+
+  const tagsAll = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const c of catalog ?? []) for (const t of c.tags) m.set(t, (m.get(t) ?? 0) + 1);
+    // 機種名の並びは、ファミリー順→新しい世代が上
+    return [...m.keys()].sort((a, b) => TAG_FAMILIES.indexOf(familyOf(a) as never) - TAG_FAMILIES.indexOf(familyOf(b) as never) || b.localeCompare(a, "ja", { numeric: true }));
+  }, [catalog]);
+  const makers = useMemo(() => COLLECTION_MAKERS.filter((mk) => tagsAll.some((t) => makerOfTag(t) === mk)), [tagsAll]);
+  const models = useMemo(() => tagsAll.filter((t) => !maker || makerOfTag(t) === maker), [tagsAll, maker]);
+
+  const q = applied.trim().toLowerCase();
+  const items = useMemo(
+    () =>
+      (catalog ?? []).filter((c) => {
+        if (cat && c.cat !== cat) return false;
+        if (model === "__none") { if (c.tags.length > 0) return false; }
+        else if (model) { if (!c.tags.includes(model)) return false; }
+        else if (maker && !c.tags.some((t) => makerOfTag(t) === maker)) return false;
+        return q === "" || c.name.toLowerCase().includes(q);
+      }),
+    [catalog, cat, model, maker, q],
+  );
+  const full = draft.length >= COLLECTION_MAX;
+  const toggle = (c: CatalogItem) =>
+    setDraft((d) => (d.some((x) => x.id === c.id) ? d.filter((x) => x.id !== c.id) : d.length >= COLLECTION_MAX ? d : [...d, { id: c.id, name: c.name, price: c.price }]));
+  const reset = () => { setWord(""); setApplied(""); setCat(""); setMaker(""); setModel(""); setShown(PAGE); };
+  const selCls = "h-[52px] rounded-md border border-slate-400 bg-white px-3 text-[19px] font-normal";
+
+  return (
+    <div className="fixed inset-0 z-40 overflow-y-auto bg-black/45 p-3 pt-14" onClick={onClose}>
+      <div className="mx-auto w-full max-w-[1480px] rounded-[28px] bg-gradient-to-b from-white to-slate-100 px-10 pb-10 pt-8 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex flex-wrap items-baseline gap-x-8">
+          <h3 className="text-[30px] font-bold">au +1collection 商品選択</h3>
+          <p className="text-[19px] font-normal">選択商品数 <span className="font-bold">{draft.length}</span> 個(最大{COLLECTION_MAX}個まで選択可)</p>
+        </div>
+
+        <p className="mt-6 text-[22px] font-bold">フリーワード検索(商品名)</p>
+        <div className="mt-3 flex items-center gap-5">
+          <input value={word} onChange={(e) => setWord(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { setApplied(word); setShown(PAGE); } }} className="h-[58px] w-[360px] rounded-md border border-slate-400 bg-white px-3 text-[20px] font-normal" />
+          <button type="button" onClick={() => { setApplied(word); setShown(PAGE); }} className="flex h-[52px] items-center gap-3 rounded-md bg-slate-200 px-6 text-[20px] text-slate-600"><Search size={22} />検索する</button>
+          <button type="button" onClick={reset} className="ml-auto rounded-md bg-slate-100 px-6 py-3 text-[20px] text-slate-500">検索リセット</button>
+        </div>
+
+        <p className="mt-6 text-[22px] font-bold">カテゴリ検索</p>
+        <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-3 text-[20px] font-normal">
+          <label className="flex items-center gap-3">カテゴリ
+            <select value={cat} onChange={(e) => { setCat(e.target.value); setShown(PAGE); }} className={selCls}>
+              <option value="">-選択してください-</option>
+              {COLLECTION_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </label>
+          <label className="flex items-center gap-3">メーカー
+            <select value={maker} onChange={(e) => { setMaker(e.target.value); setModel(""); setShown(PAGE); }} className={selCls}>
+              <option value="">-全て-</option>
+              {makers.map((m) => <option key={m} value={m}>{m}</option>)}
+            </select>
+          </label>
+          <label className="flex items-center gap-3">機種
+            <select value={model} onChange={(e) => { setModel(e.target.value); setShown(PAGE); }} className={`${selCls} min-w-[300px]`}>
+              <option value="">-全て-</option>
+              <option value="__none">端末なし・機種を問わない商品</option>
+              {models.map((t) => <option key={t} value={t}>{t}</option>)}
+            </select>
+          </label>
+        </div>
+
+        <p className="mt-5 text-[17px] font-normal text-slate-600">{catalog ? `${items.length.toLocaleString("ja-JP")}件` : "商品一覧を読み込み中…"}</p>
+        <div className="mt-2 grid max-h-[46vh] gap-4 overflow-y-auto p-1 md:grid-cols-3">
+          {items.slice(0, shown).map((c) => {
+            const on = draft.some((x) => x.id === c.id);
+            const blocked = !on && full;
+            return (
+              <button key={c.id} type="button" disabled={blocked} onClick={() => toggle(c)} className={`flex min-h-[112px] w-full items-center gap-4 rounded-md border-2 px-4 py-3 text-left text-[18px] font-normal leading-snug ${on ? "border-[#8cc79a] bg-[#d9f1dc]" : "border-[#2f6fb5] bg-white"} ${blocked ? "opacity-40" : ""}`}>
+                <span className={`flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded border-2 text-[22px] font-black ${on ? "border-[#3d6b1f] bg-[#3d6b1f] text-white" : "border-slate-400 bg-white"}`}>{on ? "✓" : ""}</span>
+                <span className="min-w-0 flex-1">{c.name}<span className="mt-1 block font-bold tabular-nums">{c.price.toLocaleString("ja-JP")}円(税込)</span></span>
+              </button>
+            );
+          })}
+          {catalog && items.length === 0 && <p className="col-span-3 py-6 text-[18px] font-normal text-slate-500">該当する商品はありません。</p>}
+          {items.length > shown && (
+            <button type="button" onClick={() => setShown((n) => n + PAGE)} className="col-span-3 rounded-md bg-slate-200 py-3 text-[19px] font-normal text-slate-700">さらに表示する(残り{(items.length - shown).toLocaleString("ja-JP")}件)</button>
+          )}
+        </div>
+        {full && <p className="mt-2 text-[15px] font-normal text-amber-700">最大{COLLECTION_MAX}個まで選べます。ほかの商品を選ぶには、選択済みの商品を外してください。</p>}
+        <p className="mt-2 text-[13px] font-normal text-slate-500">※カテゴリ・メーカー・機種は、商品名の言葉から振り分けています。実機の分類とは一部異なることがあります。</p>
+
+        <div className="mt-6 flex flex-wrap justify-center gap-10 border-t border-slate-300 pt-8">
+          <button type="button" onClick={onClose} className="flex h-[78px] w-[340px] items-center justify-center gap-6 rounded-md bg-[#0b5fc4] text-[26px] font-bold text-white shadow"><span>‹</span>キャンセル</button>
+          <button type="button" onClick={() => { onChange(draft); onClose(); }} className="flex h-[78px] w-[340px] items-center justify-center gap-6 rounded-md bg-[#e4572e] text-[26px] font-bold text-white shadow"><span>›</span>決定</button>
         </div>
       </div>
     </div>

@@ -12,6 +12,7 @@ import {
   UNEXPLAINED_BENEFIT,
   type PaymentProgram,
 } from "./au-estimate-data";
+import { calcCollection, type CollectionItem, type CollectionResult } from "./au-collection";
 
 /** 画面1枚分(タブ1つ)の入力内容 */
 export type EstimateInput = {
@@ -40,6 +41,10 @@ export type EstimateInput = {
   residual: number | null;
   /** MNP・新規・番号移行など、残価が機種ごとに違う区分。residual が無いと計算できない */
   needResidual: boolean;
+  /** au +1collection で選んだ商品(最大10個) */
+  collection: CollectionItem[];
+  /** +1collection の支払回数。0=一括 / 24 / 48 */
+  collectionCount: number;
 };
 
 export type DeviceResult = {
@@ -157,13 +162,16 @@ export type EstimateResult = {
   contractFee: number;
   /** 月々のお支払い目安額(実質)。2回目以降の端末代+実質利用料 */
   monthlyTotal: number | null;
+  /** +1collection の合計・支払い */
+  collection: CollectionResult;
 };
 
 export function calcEstimate(input: EstimateInput): EstimateResult {
   const device = calcDevice(input);
   const usage = calcUsage(input);
-  const monthlyTotal = usage.net == null ? null : usage.net + (device?.monthlyPayment ?? 0);
-  return { device, usage, contractFee: CONTRACT_FEE, monthlyTotal };
+  const collection = calcCollection(input.collection, input.collectionCount);
+  const monthlyTotal = usage.net == null ? null : usage.net + (device?.monthlyPayment ?? 0) + collection.monthly;
+  return { device, usage, contractFee: CONTRACT_FEE, monthlyTotal, collection };
 }
 
 export function newEstimateInput(): EstimateInput {
@@ -186,6 +194,8 @@ export function newEstimateInput(): EstimateInput {
     offIds: [],
     residual: null,
     needResidual: false,
+    collection: [],
+    collectionCount: 0,
   };
 }
 

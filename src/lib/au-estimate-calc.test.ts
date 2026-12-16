@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { calcDevice, calcEstimate, calcUsage, newEstimateInput, splitPayments } from "./au-estimate-calc";
+import { calcCollection, categoryOf, collectionTags } from "./au-collection";
 import { PLANS, discountsFor } from "./au-estimate-data";
 
 const base = { storeDiscount: 0, pointDiscount: 0, program: "スマトク+" as const, count: 24, campaignIds: [], residual: null, needResidual: false };
@@ -222,4 +223,36 @@ test("au: 割引適用後の基本月額が参考資料(総合一覧 12章)の�
 test("割引を入れると分割支払金(端末代金-割引)も減る", () => {
   const r = calcDevice({ ...base, price: 268800, storeDiscount: 1000, pointDiscount: 2000, campaignIds: ["dev-gold"] })!;
   assert.equal(r.installmentTotal, 268800 - 1000 - 2000 - 16500);
+});
+
+test("+1collection: 一括は店頭、24回・48回は月々(端数は初回)に出る", () => {
+  const items = [{ price: 6160 }, { price: 4950 }]; // 合計 11,110
+  assert.deepEqual(calcCollection(items, 0), { total: 11110, storeNow: 11110, first: 0, monthly: 0, count: 0 });
+  const c24 = calcCollection(items, 24); // 11,110 / 24 = 462 余り 22
+  assert.equal(c24.monthly, 462);
+  assert.equal(c24.first, 11110 - 462 * 23);
+  assert.equal(c24.first + c24.monthly * 23, 11110);
+  const c48 = calcCollection(items, 48);
+  assert.equal(c48.monthly, 231);
+  assert.equal(c48.first + c48.monthly * 47, 11110);
+  assert.equal(c48.storeNow, 0);
+});
+
+test("+1collection: 月々のお支払い目安額に分割分が入り、一括は入らない", () => {
+  const input = { ...newEstimateInput(), planId: "valuelink-moneykatsu2", collection: [{ id: 1, name: "テスト商品", price: 4800 }] };
+  const none = calcEstimate({ ...input, collection: [] }).monthlyTotal!;
+  assert.equal(calcEstimate({ ...input, collectionCount: 0 }).monthlyTotal, none);
+  assert.equal(calcEstimate({ ...input, collectionCount: 24 }).monthlyTotal, none + 200);
+  assert.equal(calcEstimate({ ...input, collectionCount: 48 }).monthlyTotal, none + 100);
+});
+
+test("+1collection: 商品名から機種を読み取る(名前に書かれた機種だけ)", () => {
+  assert.deepEqual(collectionTags("iPhone 17 Pro Max用 COACH（R）ハードケース／SIGNATURE Black"), ["iPhone 17 Pro Max"]);
+  assert.deepEqual(collectionTags("【au限定】iPhone 15 Pro_iPhone 15 Pro Max用 カメラレンズ強化保護ガラス").sort(), ["iPhone 15 Pro", "iPhone 15 Pro Max"]);
+  assert.deepEqual(collectionTags("adidas Originals adicolor Case for iPhone SE（第2世代）black"), ["iPhone SE（第2世代）"]);
+  assert.deepEqual(collectionTags("【au限定】Google Pixel 8a 強化保護ガラス(反射防止)"), ["Pixel 8a"]);
+  assert.deepEqual(collectionTags("Samsung Galaxy Z Fold7 Clear Case/Clear"), ["Galaxy Z Fold7"]);
+  assert.deepEqual(collectionTags("20W USB-C電源アダプタ"), []);
+  assert.equal(categoryOf("iPhone Air用 ブックタイプケース／Metallic Navy"), "ブックタイプケース");
+  assert.equal(categoryOf("iPhone 17 Pro用 保護ガラス(サファイアガラス)"), "保護シート");
 });
