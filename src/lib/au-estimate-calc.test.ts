@@ -144,3 +144,10 @@ test("プランに含むオプションを外すと小計が下がる(Pontaパ�
   const c = calcUsage({ ...base, planId, planPriceManual: 8008, removedIncluded: ["Pontaパス(プランに含む)"] });
   assert.equal((b.subtotal ?? 0) - (c.subtotal ?? 0), 548);
 });
+
+test("シニアバリュー: 4,048円 −1,100円 −220円 = 2,728円(au公式の料金例)", () => {
+  const plan = PLANS.find((p) => p.kind === "senior" && p.name.startsWith("シニアバリュープラン"))!;
+  const u = calcUsage({ ...newEstimateInput(), planId: plan.id, discountIds: ["smart-value", "jibun-bank"], aupay: false });
+  assert.equal(u.planPrice, 4048);
+  assert.equal(u.net, 2728);
+});

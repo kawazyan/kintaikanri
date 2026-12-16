@@ -508,7 +508,7 @@ const OFFICIAL = "official" as const;
 /**
  * プランごとに使える割引サービスと金額(au・UQ公式。税込)。
  * - マネ活系は家族割プラス等と併用できない場合があるため、スマートバリューだけ(写真どおり)
- * - シニアバリューの割引は公式で金額が確認できていないため出さない
+ * - シニアバリュー: スマートバリュー1,100円 と auじぶん銀行お支払い割220円(au公式の料金例 4,048→2,728円で確認)
  */
 export function discountsFor(plan: Plan | undefined): Discount[] {
   const smart: Discount = { id: "smart-value", name: "auスマートバリュー", monthly: 1100, src: "photo" };
@@ -534,8 +534,9 @@ export function discountsFor(plan: Plan | undefined): Discount[] {
         { id: "uq-family", name: "家族セット割", monthly: 550, group: "uq-set", src: OFFICIAL },
         aupay(220),
       ];
-    case "uq-komikomi":
     case "senior":
+      return [smart, { id: "jibun-bank", name: "auじぶん銀行お支払い割", monthly: 220, src: OFFICIAL }];
+    case "uq-komikomi":
       return [];
   }
 }
