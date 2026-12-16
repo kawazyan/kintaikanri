@@ -60,7 +60,7 @@ function effInput(s: Slot): EstimateInput {
 const freshSlot = (): Slot => ({ mode: SUPPORTED_MODE, input: newEstimateInput() });
 
 /** 入力内容はブラウザのタブを閉じるまで残す(sessionStorage)。サーバーには何も送らない */
-const STORE_KEY = "au-estimate-training-v1";
+const STORE_KEY = "au-estimate-training-v2";
 function loadSaved(): { slots: Slot[]; active: number } | null {
   try {
     const raw = sessionStorage.getItem(STORE_KEY);
@@ -895,7 +895,9 @@ function CampaignModal({ mode, planId, selected, onChange, onClose }: { mode: st
 
 
 /* ------------------------------------------------------------------ +1collection 商品選択 */
-type CatalogItem = CollectionItem & { tags: string[]; cat: string };
+type CatalogItem = CollectionItem & { tags: string[]; cat: string; code: string; jan: string };
+type SearchBy = "name" | "code" | "jan";
+const SEARCH_BY: { id: SearchBy; label: string }[] = [{ id: "jan", label: "JANコード" }, { id: "code", label: "商品コード" }, { id: "name", label: "商品名" }];
 const PAGE = 60;
 
 function CollectionModal({ deviceName, selected, onChange, onClose }: { deviceName: string; selected: CollectionItem[]; onChange: (items: CollectionItem[]) => void; onClose: () => void }) {
@@ -904,15 +906,18 @@ function CollectionModal({ deviceName, selected, onChange, onClose }: { deviceNa
   useEffect(() => {
     let alive = true;
     import("@/lib/au-collection-data.json").then((m) => {
-      const rows = m.default as [string, number][];
-      if (alive) setCatalog(rows.map(([name, price], id) => ({ id, name, price, tags: collectionTags(name), cat: categoryOf(name) })));
+      const rows = m.default as [string, number, string, string][];
+      if (alive) setCatalog(rows.map(([name, price, code, jan], id) => ({ id, name, price, code, jan, tags: collectionTags(name), cat: categoryOf(name) })));
     });
     return () => { alive = false; };
   }, []);
 
   const [draft, setDraft] = useState<CollectionItem[]>(selected);
+  const [by, setBy] = useState<SearchBy>("name");
   const [word, setWord] = useState("");
   const [applied, setApplied] = useState("");
+  const [appliedBy, setAppliedBy] = useState<SearchBy>("name");
+  const doSearch = () => { setApplied(word); setAppliedBy(by); setShown(PAGE); };
   const [cat, setCat] = useState("");
   // 選んでいる機種の商品から始める(機種が決まっていればメーカー・機種を最初から絞る)
   const first = useMemo(() => collectionTags(deviceName)[0] ?? "", [deviceName]);
@@ -937,14 +942,14 @@ function CollectionModal({ deviceName, selected, onChange, onClose }: { deviceNa
         if (model === "__none") { if (c.tags.length > 0) return false; }
         else if (model) { if (!c.tags.includes(model)) return false; }
         else if (maker && !c.tags.some((t) => makerOfTag(t) === maker)) return false;
-        return q === "" || c.name.toLowerCase().includes(q);
+        return q === "" || (appliedBy === "name" ? c.name : appliedBy === "code" ? c.code : c.jan).toLowerCase().includes(q);
       }),
-    [catalog, cat, model, maker, q],
+    [catalog, cat, model, maker, q, appliedBy],
   );
   const full = draft.length >= COLLECTION_MAX;
   const toggle = (c: CatalogItem) =>
     setDraft((d) => (d.some((x) => x.id === c.id) ? d.filter((x) => x.id !== c.id) : d.length >= COLLECTION_MAX ? d : [...d, { id: c.id, name: c.name, price: c.price }]));
-  const reset = () => { setWord(""); setApplied(""); setCat(""); setMaker(""); setModel(""); setShown(PAGE); };
+  const reset = () => { setWord(""); setApplied(""); setBy("name"); setAppliedBy("name"); setCat(""); setMaker(""); setModel(""); setShown(PAGE); };
   const selCls = "h-[52px] rounded-md border border-slate-400 bg-white px-3 text-[19px] font-normal";
 
   return (
@@ -955,10 +960,15 @@ function CollectionModal({ deviceName, selected, onChange, onClose }: { deviceNa
           <p className="text-[19px] font-normal">選択商品数 <span className="font-bold">{draft.length}</span> 個(最大{COLLECTION_MAX}個まで選択可)</p>
         </div>
 
-        <p className="mt-6 text-[22px] font-bold">フリーワード検索(商品名)</p>
+        <p className="mt-6 text-[22px] font-bold">フリーワード検索</p>
+        <div className="mt-3 flex gap-3 text-[19px] font-normal">
+          {SEARCH_BY.map((t) => (
+            <button key={t.id} type="button" onClick={() => setBy(t.id)} className={`rounded-md border-2 px-6 py-2 ${by === t.id ? "border-[#2f6fb5] bg-[#e6f0fb] font-bold text-[#0b5fc4]" : "border-slate-300 bg-white text-slate-500"}`}>{t.label}</button>
+          ))}
+        </div>
         <div className="mt-3 flex items-center gap-5">
-          <input value={word} onChange={(e) => setWord(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { setApplied(word); setShown(PAGE); } }} className="h-[58px] w-[360px] rounded-md border border-slate-400 bg-white px-3 text-[20px] font-normal" />
-          <button type="button" onClick={() => { setApplied(word); setShown(PAGE); }} className="flex h-[52px] items-center gap-3 rounded-md bg-slate-200 px-6 text-[20px] text-slate-600"><Search size={22} />検索する</button>
+          <input value={word} onChange={(e) => setWord(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") doSearch(); }} placeholder={by === "jan" ? "JANコード" : by === "code" ? "商品コード" : "商品名"} className="h-[58px] w-[360px] rounded-md border border-slate-400 bg-white px-3 text-[20px] font-normal" />
+          <button type="button" onClick={doSearch} className="flex h-[52px] items-center gap-3 rounded-md bg-slate-200 px-6 text-[20px] text-slate-600"><Search size={22} />検索する</button>
           <button type="button" onClick={reset} className="ml-auto rounded-md bg-slate-100 px-6 py-3 text-[20px] text-slate-500">検索リセット</button>
         </div>
 
@@ -993,7 +1003,7 @@ function CollectionModal({ deviceName, selected, onChange, onClose }: { deviceNa
             return (
               <button key={c.id} type="button" disabled={blocked} onClick={() => toggle(c)} className={`flex min-h-[112px] w-full items-center gap-4 rounded-md border-2 px-4 py-3 text-left text-[18px] font-normal leading-snug ${on ? "border-[#8cc79a] bg-[#d9f1dc]" : "border-[#2f6fb5] bg-white"} ${blocked ? "opacity-40" : ""}`}>
                 <span className={`flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded border-2 text-[22px] font-black ${on ? "border-[#3d6b1f] bg-[#3d6b1f] text-white" : "border-slate-400 bg-white"}`}>{on ? "✓" : ""}</span>
-                <span className="min-w-0 flex-1">{c.name}<span className="mt-1 block font-bold tabular-nums">{c.price.toLocaleString("ja-JP")}円(税込)</span></span>
+                <span className="min-w-0 flex-1">{c.name}<span className="mt-1 block font-bold tabular-nums">{c.price.toLocaleString("ja-JP")}円(税込)</span><span className="mt-0.5 block text-[13px] text-slate-500">商品コード {c.code}{c.jan ? ` / JAN ${c.jan}` : ""}</span></span>
               </button>
             );
           })}

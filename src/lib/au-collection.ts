@@ -1,6 +1,6 @@
 /**
  * au +1collection(アクセサリー)の選択・支払い計算と、機種での絞り込み。
- * 商品一覧(名前と税込価格)は au-collection-data.json(2,858件)。大きいので、選択画面を開いたときだけ読み込む。
+ * 商品一覧(名前・税込価格・商品コード・JANコード)は au-collection-data.json(2,858件)。大きいので、選択画面を開いたときだけ読み込む。
  */
 import { splitPayments } from "./au-estimate-calc";
 
