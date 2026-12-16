@@ -13,9 +13,10 @@ export default async function NewExpensePage({ searchParams }: { searchParams: P
   const staffId = await getStaffId();
   if (!staffId) redirect("/");
   const { shift: shiftId } = await searchParams;
-  const [shift, sites] = await Promise.all([
+  const [shift, sites, presets] = await Promise.all([
     shiftId ? prisma.shift.findFirst({ where: { id: shiftId, staffId, cancelledAt: null } }) : null,
     prisma.staffSite.findMany({ where: { staffId }, orderBy: { updatedAt: "desc" } }),
+    prisma.expensePreset.findMany({ where: { OR: [{ staffId: null }, { staffId }] }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }),
   ]);
   let shiftInfo: { id: string; dateLabel: string; storeName: string } | null = null;
   let deadlineLabel: string | null = null;
@@ -32,6 +33,8 @@ export default async function NewExpensePage({ searchParams }: { searchParams: P
         <div className="mt-4">
           <ExpenseForm
             action={createExpense}
+            presets={presets.map((p) => ({ id: p.id, label: p.label, transportType: p.transportType, oneWayAmount: p.oneWayAmount }))}
+            multi
             sites={sites.map((s) => ({ siteName: s.siteName, siteAddress: s.siteAddress, oneWayKm: s.oneWayKm }))}
             shift={shiftInfo}
             deadlineLabel={deadlineLabel}

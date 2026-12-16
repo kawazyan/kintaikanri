@@ -4,7 +4,7 @@ import { AdminNav } from "../admin-nav";
 import { reviewExpense } from "./actions";
 import { formatJst } from "@/lib/time";
 import { SubmitButton } from "@/components/submit-button";
-import { formatDeadline, transportLabel } from "@/lib/expense-rules";
+import { formatDeadline, expenseItemText } from "@/lib/expense-rules";
 
 const categoryLabel = (c: string) => (c === "TRAVEL" ? "交通費" : c === "LODGING" ? "宿泊費" : "その他経費");
 const statusLabel = (s: string) =>
@@ -33,7 +33,7 @@ export default async function AdminExpenses() {
             <div className="flex flex-wrap justify-between gap-3">
               <div className="min-w-0">
                 <p className="font-black">
-                  {x.staff.name} ・ {x.category === "TRAVEL" ? `交通費（${transportLabel(x.transportType)}${x.tripType ? x.tripType === "ROUND" ? "・往復" : "・片道" : ""}）` : categoryLabel(x.category)}
+                  {x.staff.name} ・ {x.category === "TRAVEL" ? `交通費（${expenseItemText(x)}${x.tripType ? x.tripType === "ROUND" ? "・往復" : "・片道" : ""}）` : categoryLabel(x.category)}
                   {x.editCount > 0 && <span className="ml-2 rounded-full bg-amber-500/20 px-2 py-0.5 text-xs font-black text-amber-300">編集あり（{x.editCount}回）</span>}
                 </p>
                 <p className="text-sm text-slate-400">

@@ -38,6 +38,7 @@ const links = [
   { href: "/admin/clients", label: "取引先窓口", icon: Building2 },
   { href: "/admin/attendance-requests", label: "申請・報告管理", icon: Inbox },
   { href: "/admin/expenses", label: "経費", icon: ReceiptText },
+  { href: "/admin/expense-presets", label: "経費の品目", icon: ListChecks },
   { href: "/admin/notices", label: "通知", icon: BellRing },
   { href: "/admin/compensation", label: "別途報酬", icon: Gift },
   { href: "/admin/coin-exchanges", label: "コイン交換", icon: Gift },

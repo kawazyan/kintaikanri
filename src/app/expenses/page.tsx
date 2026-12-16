@@ -6,7 +6,7 @@ import { currentJstYearMonth, toJstDateValue } from "@/lib/time";
 import { BottomTabBar } from "@/components/bottom-tab-bar";
 import { SubmitButton } from "@/components/submit-button";
 import { deleteSubmittedExpense } from "./actions";
-import { formatDeadline, remainingText, shiftDeadline, transportLabel } from "@/lib/expense-rules";
+import { formatDeadline, remainingText, shiftDeadline, expenseItemText } from "@/lib/expense-rules";
 import { needsDailyExpense, runExpenseDeadlineReminders } from "@/lib/expense-reminder";
 import { expenseCategoryText } from "@/lib/audit";
 
@@ -86,7 +86,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
                     </p>
                     {mine.length > 0 && (
                       <p className="mt-1 text-[11px] font-bold text-emerald-700">
-                        申請済み {mine.map((x) => `${x.category === "TRAVEL" ? transportLabel(x.transportType) : expenseCategoryText(x.category)} ¥${x.amountTaxInclusive.toLocaleString()}`).join("・")}
+                        申請済み {mine.map((x) => `${x.category === "TRAVEL" ? expenseItemText(x) : expenseCategoryText(x.category)} ¥${x.amountTaxInclusive.toLocaleString()}`).join("・")}
                       </p>
                     )}
                   </div>
@@ -118,7 +118,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
                   <div className="flex justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-sm font-black">
-                        {x.category === "TRAVEL" ? transportLabel(x.transportType) : expenseCategoryText(x.category)}
+                        {x.category === "TRAVEL" ? expenseItemText(x) : expenseCategoryText(x.category)}
                         {x.tripType && <span className="ml-1 text-xs font-bold text-slate-500">{x.tripType === "ROUND" ? "往復" : "片道"}</span>}
                         <span className="ml-1 text-xs font-bold text-slate-400">{dayLabel(x.expenseDate)}</span>
                       </p>

@@ -642,6 +642,7 @@ model Expense {
   deadlineAt DateTime? // 締切(案件終了日の翌日10時)
   editCount Int @default(0) // スタッフが申請後に直した回数
   lastEditedAt DateTime?
+  itemLabel String? // 品目名(事前登録した品目・「その他」で手入力した名前)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([staffId, yearMonth])
@@ -1147,4 +1148,17 @@ model StaffGuaranteeMonth {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@unique([staffId, workMonth])
+}
+
+// 経費の品目(管理者が事前に登録。スタッフはプルダウンで選ぶ)。staffIdなし=全員に出す
+model ExpensePreset {
+  id String @id @default(cuid())
+  label String // 例: サンプル駅〜青海駅
+  transportType String // TRAIN / BUS など
+  oneWayAmount Int // 片道の金額(税込)
+  staffId String?
+  sortOrder Int @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([staffId])
 }

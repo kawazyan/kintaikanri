@@ -12,6 +12,7 @@ import {
   gasolineAmount,
   receiptRequired,
   shiftDeadline,
+  expenseItemText,
   transportLabel,
   tripMultiplier,
 } from "@/lib/expense-rules";
@@ -20,80 +21,129 @@ import { toJstDateValue } from "@/lib/time";
 
 export type ExpenseFormState = { error: string | null };
 
-type Parsed = {
-  category: "TRAVEL" | "LODGING" | "OTHER";
+type Item = {
   transportType: string | null;
+  itemLabel: string | null;
   tripType: string | null;
   distanceKm: number | null;
   oneWayAmount: number | null;
   amount: number;
-  siteName: string | null;
-  siteAddress: string | null;
-  description: string | null;
   receiptImage: string | null;
 };
 
-function parseForm(formData: FormData): Parsed | string {
+type Parsed = {
+  category: "TRAVEL" | "LODGING" | "OTHER";
+  siteName: string | null;
+  siteAddress: string | null;
+  description: string | null;
+  items: Item[];
+};
+
+const AMOUNT_ONLY = new Set(["PARKING", "OTHER"]);
+const MAX_LINES = 10;
+
+function asReceipt(v: unknown) {
+  const s = typeof v === "string" ? v : "";
+  return s.startsWith("data:image/") ? s : null;
+}
+
+// 交通費の1行を読む(事前登録の品目は登録の金額で計算する)
+function parseLine(raw: Record<string, unknown>, presets: { id: string; label: string; transportType: string; oneWayAmount: number }[], n: string): Item | string {
+  const choice = String(raw.choice ?? "");
+  const receiptImage = asReceipt(raw.receipt);
+  let tripType: string | null = String(raw.trip ?? "ROUND") === "ONE_WAY" ? "ONE_WAY" : "ROUND";
+  if (choice.startsWith("preset:")) {
+    const p = presets.find((x) => `preset:${x.id}` === choice);
+    if (!p) return `交通種別${n}の登録区間が見つかりません。選び直してください。`;
+    if (AMOUNT_ONLY.has(p.transportType)) tripType = null;
+    const amount = p.oneWayAmount * tripMultiplier(tripType);
+    if (receiptRequired("TRAVEL", p.transportType) && !receiptImage) return `交通種別${n}（${p.label}）は領収書の写真が必要です。添付しないと申請できません。`;
+    return { transportType: p.transportType, itemLabel: p.label, tripType, distanceKm: null, oneWayAmount: p.oneWayAmount, amount, receiptImage };
+  }
+  const transportType = choice;
+  if (!TRANSPORT_TYPES.some((t) => t.value === transportType)) return `交通種別${n}を選んでください。`;
+  let itemLabel: string | null = null;
+  let distanceKm: number | null = null;
+  let oneWayAmount: number | null = null;
+  let amount = 0;
+  if (transportType === "GASOLINE") {
+    distanceKm = Number(raw.km);
+    if (!Number.isFinite(distanceKm) || distanceKm <= 0) return `交通種別${n}の片道のキロ数を入力してください。`;
+    amount = gasolineAmount(distanceKm, tripType);
+  } else if (transportType === "NONE") {
+    tripType = null;
+  } else {
+    if (transportType === "OTHER") {
+      itemLabel = String(raw.otherLabel ?? "").trim().slice(0, 40) || null;
+      if (!itemLabel) return `交通種別${n}の「その他」は交通手段の名前を入力してください。`;
+    }
+    oneWayAmount = Number(raw.oneWay);
+    const amountOnly = AMOUNT_ONLY.has(transportType);
+    if (!Number.isInteger(oneWayAmount) || oneWayAmount <= 0) return `交通種別${n}の${amountOnly ? "金額" : "片道の金額"}を入力してください。`;
+    if (amountOnly) tripType = null;
+    amount = oneWayAmount * tripMultiplier(tripType);
+  }
+  if (receiptRequired("TRAVEL", transportType) && !receiptImage) {
+    return `交通種別${n}（${itemLabel ?? transportLabel(transportType)}）は領収書の写真が必要です。添付しないと申請できません。`;
+  }
+  return { transportType, itemLabel, tripType, distanceKm, oneWayAmount, amount, receiptImage };
+}
+
+async function parseForm(formData: FormData, staffId: string): Promise<Parsed | string> {
   const category = String(formData.get("category") || "TRAVEL") as Parsed["category"];
   if (!["TRAVEL", "LODGING", "OTHER"].includes(category)) return "区分を選んでください。";
   const description = String(formData.get("description") || "").trim() || null;
   const sitePick = String(formData.get("sitePick") || "");
   const siteName = (sitePick && sitePick !== "__new" ? sitePick : String(formData.get("siteName") || "")).trim() || null;
   const siteAddress = String(formData.get("siteAddress") || "").trim() || null;
-  const receiptRaw = String(formData.get("receiptImage") || "");
-  const receiptImage = receiptRaw.startsWith("data:image/") ? receiptRaw : null;
-
-  let transportType: string | null = null;
-  let tripType: string | null = null;
-  let distanceKm: number | null = null;
-  let oneWayAmount: number | null = null;
-  let amount = 0;
 
   if (category === "TRAVEL") {
-    transportType = String(formData.get("transportType") || "");
-    if (!TRANSPORT_TYPES.some((t) => t.value === transportType)) return "交通種別を選んでください。";
-    tripType = String(formData.get("tripType") || "ROUND") === "ONE_WAY" ? "ONE_WAY" : "ROUND";
-    if (transportType === "GASOLINE") {
-      distanceKm = Number(formData.get("distanceKm"));
-      if (!Number.isFinite(distanceKm) || distanceKm <= 0) return "片道のキロ数を入力してください。";
-      amount = gasolineAmount(distanceKm, tripType);
-    } else if (transportType === "NONE") {
-      amount = 0;
-      tripType = null;
-    } else {
-      oneWayAmount = Number(formData.get("oneWayAmount"));
-      if (!Number.isInteger(oneWayAmount) || oneWayAmount <= 0) return transportType === "PARKING" ? "金額を入力してください。" : "片道の金額を入力してください。";
-      if (transportType === "PARKING") tripType = null; // 駐車場は片道・往復なし
-      amount = oneWayAmount * tripMultiplier(tripType);
+    let rows: unknown;
+    try {
+      rows = JSON.parse(String(formData.get("lines") || "[]"));
+    } catch {
+      return "交通種別を読み取れませんでした。もう一度入力してください。";
+    }
+    if (!Array.isArray(rows) || rows.length === 0) return "交通種別を選んでください。";
+    if (rows.length > MAX_LINES) return `交通手段は1回に${MAX_LINES}件までです。`;
+    const presets = await prisma.expensePreset.findMany({ where: { OR: [{ staffId: null }, { staffId }] } });
+    const items: Item[] = [];
+    for (let i = 0; i < rows.length; i++) {
+      const r = parseLine((rows[i] ?? {}) as Record<string, unknown>, presets, rows.length > 1 ? ` ${i + 1}` : "");
+      if (typeof r === "string") return r;
+      items.push(r);
     }
     if (!siteName) return "現場名を入力してください。";
-  } else {
-    amount = Number(formData.get("amountTaxInclusive"));
-    if (!Number.isInteger(amount) || amount <= 0) return "税込金額を入力してください。";
-    if (category === "OTHER" && !description) return "その他経費は内容を入力してください。";
+    return { category, siteName, siteAddress, description, items };
   }
-  if (receiptRequired(category, transportType) && !receiptImage) {
-    return `${category === "TRAVEL" ? transportLabel(transportType) : expenseCategoryText(category)}は領収書の写真が必要です。添付しないと申請できません。`;
-  }
-  return { category, transportType, tripType, distanceKm, oneWayAmount, amount, siteName, siteAddress, description, receiptImage };
+  const amount = Number(formData.get("amountTaxInclusive"));
+  if (!Number.isInteger(amount) || amount <= 0) return "税込金額を入力してください。";
+  if (category === "OTHER" && !description) return "その他経費は内容を入力してください。";
+  const receiptImage = asReceipt(formData.get("receiptImage"));
+  if (receiptRequired(category, null) && !receiptImage) return `${expenseCategoryText(category)}は領収書の写真が必要です。添付しないと申請できません。`;
+  return {
+    category, siteName, siteAddress, description,
+    items: [{ transportType: null, itemLabel: null, tripType: null, distanceKm: null, oneWayAmount: null, amount, receiptImage }],
+  };
 }
 
 // 行ったことのある現場として覚える(2回目からプルダウンで選べる・距離も入力不要になる)
 async function rememberSite(staffId: string, p: Parsed) {
   if (!p.siteName) return;
+  const distanceKm = p.items.find((x) => x.distanceKm != null)?.distanceKm ?? null;
   const cur = await prisma.staffSite.findUnique({ where: { staffId_siteName: { staffId, siteName: p.siteName } } });
   if (!cur) {
-    await prisma.staffSite.create({ data: { staffId, siteName: p.siteName, siteAddress: p.siteAddress, oneWayKm: p.distanceKm } });
-  } else if ((!cur.siteAddress && p.siteAddress) || (cur.oneWayKm == null && p.distanceKm != null)) {
+    await prisma.staffSite.create({ data: { staffId, siteName: p.siteName, siteAddress: p.siteAddress, oneWayKm: distanceKm } });
+  } else if ((!cur.siteAddress && p.siteAddress) || (cur.oneWayKm == null && distanceKm != null)) {
     await prisma.staffSite.update({
       where: { id: cur.id },
-      data: { siteAddress: cur.siteAddress ?? p.siteAddress, oneWayKm: cur.oneWayKm ?? p.distanceKm },
+      data: { siteAddress: cur.siteAddress ?? p.siteAddress, oneWayKm: cur.oneWayKm ?? distanceKm },
     });
   }
 }
 
-function summary(x: { category: string; transportType: string | null; tripType: string | null; distanceKm: number | null; amountTaxInclusive: number }) {
-  const t = x.category === "TRAVEL" ? transportLabel(x.transportType) : expenseCategoryText(x.category as "TRAVEL");
+function summary(x: { category: string; transportType: string | null; itemLabel: string | null; tripType: string | null; distanceKm: number | null; amountTaxInclusive: number }) {
+  const t = x.category === "TRAVEL" ? expenseItemText(x) : expenseCategoryText(x.category as "TRAVEL");
   const trip = x.tripType === "ROUND" ? "往復" : x.tripType === "ONE_WAY" ? "片道" : "";
   const km = x.distanceKm != null ? `片道${x.distanceKm}km` : "";
   return [t, trip, km, yenText(x.amountTaxInclusive)].filter(Boolean).join("・");
@@ -102,7 +152,7 @@ function summary(x: { category: string; transportType: string | null; tripType: 
 export async function createExpense(_prev: ExpenseFormState, formData: FormData): Promise<ExpenseFormState> {
   const staffId = await getStaffId();
   if (!staffId) return { error: "ログインが必要です。" };
-  const p = parseForm(formData);
+  const p = await parseForm(formData, staffId);
   if (typeof p === "string") return { error: p };
 
   const shiftId = String(formData.get("shiftId") || "") || null;
@@ -125,37 +175,43 @@ export async function createExpense(_prev: ExpenseFormState, formData: FormData)
     return { error: `締切（${formatDeadline(deadline)}）を過ぎているため申請できません。さかのぼっての入力はできません。` };
   }
 
-  const tax = splitInclusiveTax(p.amount, 10);
-  const created = await prisma.expense.create({
-    data: {
-      staffId,
-      yearMonth: dateKey.slice(0, 7),
-      expenseDate: new Date(`${dateKey}T12:00:00+09:00`),
-      category: p.category,
-      description: p.description,
-      amountTaxInclusive: p.amount,
-      amountExTax: tax.amountEx,
-      taxAmount: tax.tax,
-      taxRate: 10,
-      status: "SUBMITTED",
-      submittedAt: new Date(),
-      transportType: p.transportType,
-      tripType: p.tripType,
-      distanceKm: p.distanceKm,
-      oneWayAmount: p.oneWayAmount,
-      storeName,
-      siteName: p.siteName,
-      siteAddress: p.siteAddress,
-      shiftId,
-      receiptImage: p.receiptImage,
-      deadlineAt: deadline,
-    },
-  });
+  // 交通手段ごとに1件ずつ登録する(「＋」で足した行もそれぞれ1件)
+  const created = await prisma.$transaction(
+    p.items.map((it) => {
+      const tax = splitInclusiveTax(it.amount, 10);
+      return prisma.expense.create({
+        data: {
+          staffId,
+          yearMonth: dateKey.slice(0, 7),
+          expenseDate: new Date(`${dateKey}T12:00:00+09:00`),
+          category: p.category,
+          description: p.description,
+          amountTaxInclusive: it.amount,
+          amountExTax: tax.amountEx,
+          taxAmount: tax.tax,
+          taxRate: 10,
+          status: "SUBMITTED",
+          submittedAt: new Date(),
+          transportType: it.transportType,
+          itemLabel: it.itemLabel,
+          tripType: it.tripType,
+          distanceKm: it.distanceKm,
+          oneWayAmount: it.oneWayAmount,
+          storeName,
+          siteName: p.siteName,
+          siteAddress: p.siteAddress,
+          shiftId,
+          receiptImage: it.receiptImage,
+          deadlineAt: deadline,
+        },
+      });
+    }),
+  );
   await rememberSite(staffId, p);
   await recordAudit({
-    staffId, category: "EXPENSE", action: "EXPENSE_SUBMITTED", yearMonth: created.yearMonth,
-    summary: `経費を申請(${dateKey}・${summary(created)}${p.siteName ? `・${p.siteName}` : ""})`,
-    after: { amountTaxInclusive: p.amount }, actor: { type: "STAFF" },
+    staffId, category: "EXPENSE", action: "EXPENSE_SUBMITTED", yearMonth: dateKey.slice(0, 7),
+    summary: `経費を申請(${dateKey}・${created.map(summary).join(" / ")}${p.siteName ? `・${p.siteName}` : ""})`,
+    after: { amountTaxInclusive: created.reduce((t, x) => t + x.amountTaxInclusive, 0) }, actor: { type: "STAFF" },
   });
   revalidatePath("/expenses");
   redirect("/expenses?done=1");
@@ -168,25 +224,28 @@ export async function updateExpense(id: string, _prev: ExpenseFormState, formDat
   if (!cur) return { error: "経費が見つかりません。" };
   if (cur.status !== "SUBMITTED") return { error: "承認・却下された経費は直せません。管理者に連絡してください。" };
   if (cur.deadlineAt && new Date() >= cur.deadlineAt) return { error: `締切（${formatDeadline(cur.deadlineAt)}）を過ぎているため直せません。` };
-  const p = parseForm(formData);
+  const p = await parseForm(formData, staffId);
   if (typeof p === "string") return { error: p };
+  if (p.items.length !== 1) return { error: "修正は1件ずつです。交通手段を足すときは新しく申請してください。" };
+  const it = p.items[0];
 
-  const tax = splitInclusiveTax(p.amount, 10);
+  const tax = splitInclusiveTax(it.amount, 10);
   const next = await prisma.expense.update({
     where: { id },
     data: {
       category: p.category,
       description: p.description,
-      amountTaxInclusive: p.amount,
+      amountTaxInclusive: it.amount,
       amountExTax: tax.amountEx,
       taxAmount: tax.tax,
-      transportType: p.transportType,
-      tripType: p.tripType,
-      distanceKm: p.distanceKm,
-      oneWayAmount: p.oneWayAmount,
+      transportType: it.transportType,
+      itemLabel: it.itemLabel,
+      tripType: it.tripType,
+      distanceKm: it.distanceKm,
+      oneWayAmount: it.oneWayAmount,
       siteName: p.siteName,
       siteAddress: p.siteAddress,
-      receiptImage: p.receiptImage ?? cur.receiptImage,
+      receiptImage: it.receiptImage ?? cur.receiptImage,
       editCount: { increment: 1 },
       lastEditedAt: new Date(),
     },

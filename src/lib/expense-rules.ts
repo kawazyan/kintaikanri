@@ -3,7 +3,8 @@ import { toJstDateValue } from "@/lib/time";
 
 // ===== 経費精算のルール(JOYXSEED向けデモ) =====
 
-export { TRANSPORT_TYPES, GASOLINE_YEN_PER_KM, transportLabel, receiptRequired, tripMultiplier, gasolineAmount } from "@/lib/expense-constants";
+export { TRANSPORT_TYPES, GASOLINE_YEN_PER_KM, transportLabel, receiptRequired, tripMultiplier, gasolineAmount, expenseItemText, PRESET_TRANSPORT_TYPES } from "@/lib/expense-constants";
+export type { ExpensePresetOption } from "@/lib/expense-constants";
 export type { TransportType } from "@/lib/expense-constants";
 
 // ===== 締切: 案件終了日の翌日10時(JST)。過ぎたら申請も修正もできない =====

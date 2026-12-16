@@ -11,9 +11,10 @@ export default async function EditExpensePage({ params }: { params: Promise<{ id
   const staffId = await getStaffId();
   if (!staffId) redirect("/");
   const { id } = await params;
-  const [x, sites] = await Promise.all([
+  const [x, sites, presets] = await Promise.all([
     prisma.expense.findFirst({ where: { id, staffId } }),
     prisma.staffSite.findMany({ where: { staffId }, orderBy: { updatedAt: "desc" } }),
+    prisma.expensePreset.findMany({ where: { OR: [{ staffId: null }, { staffId }] }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }),
   ]);
   if (!x) notFound();
   const closed = x.status !== "SUBMITTED" || (x.deadlineAt && new Date() >= x.deadlineAt);
@@ -29,7 +30,8 @@ export default async function EditExpensePage({ params }: { params: Promise<{ id
           ) : (
             <ExpenseForm
               action={updateExpense.bind(null, x.id)}
-              sites={sites.map((s) => ({ siteName: s.siteName, siteAddress: s.siteAddress, oneWayKm: s.oneWayKm }))}
+              presets={presets.map((p) => ({ id: p.id, label: p.label, transportType: p.transportType, oneWayAmount: p.oneWayAmount }))}
+            sites={sites.map((s) => ({ siteName: s.siteName, siteAddress: s.siteAddress, oneWayKm: s.oneWayKm }))}
               deadlineLabel={x.deadlineAt ? formatDeadline(x.deadlineAt) : null}
               shift={{ id: "", dateLabel: toJstDateValue(x.expenseDate).replace(/-/g, "/"), storeName: x.storeName ?? x.siteName ?? "—" }}
               defaults={{
@@ -43,6 +45,7 @@ export default async function EditExpensePage({ params }: { params: Promise<{ id
                 siteAddress: x.siteAddress,
                 description: x.description,
                 receiptImage: x.receiptImage,
+                itemLabel: x.itemLabel,
               }}
               submitLabel="この内容で直す"
             />
