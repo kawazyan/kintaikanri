@@ -514,8 +514,10 @@ export function EstimateSimulator() {
       {modal === "plan" && (() => {
         const brand = brandOfMode(slot.mode);
         const plans = PLANS.filter((p) => p.brand === brand);
-        const filter = planFilter ?? plan?.name ?? "すべて";
-        const shown = filter === "すべて" ? plans : plans.filter((p) => p.name === filter);
+        // 「(〜1GB)」のプランは、元のプランと並べて出す(プルダウンの選択肢には出さない)
+        const groupOf = (n: string) => n.replace(/\(〜1GB\)$/, "");
+        const filter = planFilter ?? (plan ? groupOf(plan.name) : "すべて");
+        const shown = filter === "すべて" ? plans : plans.filter((p) => groupOf(p.name) === filter);
         const callList = CALL_OPTIONS.filter((c) => (plan ? plan.price[c] !== undefined : AU_CALL_OPTIONS.includes(c as (typeof AU_CALL_OPTIONS)[number])));
         const close = () => { setPlanFilter(null); setModal(null); };
         const selectPlan = (p: (typeof plans)[number]) =>
@@ -523,7 +525,7 @@ export function EstimateSimulator() {
         const radio = (on: boolean) => (
           <span className={`block h-[26px] w-[26px] shrink-0 rounded-full border-2 ${on ? "border-[#3d6b1f] bg-[#3d6b1f] shadow-[inset_0_0_0_4px_#e3f4e3]" : "border-slate-400 bg-white"}`} />
         );
-        const card = (on: boolean) => `relative flex min-h-[72px] w-full items-center justify-center rounded-md border px-14 py-3 text-center text-[21px] ${on ? "border-[#8cc79a] bg-[#d9f1dc]" : "border-slate-400 bg-white"}`;
+        const card = (on: boolean) => `relative flex min-h-[72px] w-full items-center justify-center rounded-md border px-9 py-3 text-center text-[18px] ${on ? "border-[#8cc79a] bg-[#d9f1dc]" : "border-slate-400 bg-white"}`;
         const callPrice = plan ? plan.price[input.callOption] : null;
         return (
           <div className="fixed inset-0 z-40 overflow-y-auto bg-black/45 p-3 pt-14" onClick={close}>
@@ -545,7 +547,7 @@ export function EstimateSimulator() {
                   className="h-[66px] w-full max-w-[780px] rounded-md border border-slate-400 bg-white px-5 text-[22px]"
                 >
                   <option value="すべて">すべて</option>
-                  {plans.map((p) => <option key={p.id} value={p.name}>{p.name}</option>)}
+                  {plans.filter((p) => groupOf(p.name) === p.name).map((p) => <option key={p.id} value={p.name}>{p.name}</option>)}
                 </select>
               </div>
               <p className="mt-8 text-[22px] font-bold">プラン</p>

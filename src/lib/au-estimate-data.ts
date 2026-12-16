@@ -339,6 +339,19 @@ export const INCLUDED_REMOVAL: Record<string, number | null> = {
   "地震の備えサポート(プランに含む)": null,
 };
 
+/**
+ * 1GB以下利用時割引(▲1,650円)は、割引サービスではなく「(〜1GB)」のプランとして選ぶ(実機の画面どおり)。
+ * 対象は、auバリューリンクプラン・使い放題MAX+(エンタメパック付きも同様)。マネ活2系は対象外(参考資料 2026-12-17)。
+ * 例: バリューリンク 8,008→(〜1GB) 6,358 → 割引適用後 3,828円(参考資料と一致)
+ */
+const ONE_GB_DISCOUNT = 1650;
+function withOneGb(rows: [string, number | null, boolean][]): [string, number | null, boolean][] {
+  const extra = rows
+    .filter(([name, base]) => base != null && (planKindOf(name) === "valuelink" || planKindOf(name) === "maxplus"))
+    .map<[string, number | null, boolean]>(([name, base, callOk]) => [`${name}(〜1GB)`, (base as number) - ONE_GB_DISCOUNT, callOk]);
+  return [...rows, ...extra];
+}
+
 /** 料金プラン一覧。価格が確認できたのは マネ活2 だけ。ほかは選べるが月額は手入力 */
 export const PLANS: Plan[] = [
   {
@@ -353,7 +366,7 @@ export const PLANS: Plan[] = [
   },
   // 以下は au公式「受付中料金プランについて」(掲載日2026年11月30日)の月額(税込・通話オプション無し)。
   // 通話定額ライト2=+880円 / 通話定額2=+1,980円(auの通話オプション公式ページ)。含まれるオプションは未確認なので空。
-  ...(
+  ...withOneGb(
     [
       ["auバリューリンク マネ活2 ALL STARパック", 13376, true],
       ["auバリューリンク マネ活2 ドラマ・バラエティパック", 11198, true],
@@ -392,7 +405,7 @@ export const PLANS: Plan[] = [
       ["スマホミニプラン+ (3GB超〜5GB)", 8228, false],
       ["U18バリュープラン (〜3GB)", 2398, false],
       ["U18バリュープラン (3GB超〜20GB)", 4048, false],
-    ] as [string, number | null, boolean][]
+    ] as [string, number | null, boolean][],
   ).map<Plan>(([name, base, callOk], i) => ({
     id: `plan-${i}`,
     name,
@@ -588,8 +601,7 @@ export function discountsFor(plan: Plan | undefined): Discount[] {
       return [smart, { id: "smart-start", name: "auスマートバリュー スタート割(12カ月間)", monthly: 1650, src: "derived" }];
     case "valuelink":
     case "maxplus":
-      // 1GB以下利用時割引は対象の使い放題系プラン(参考資料: バリューリンク 8,008→1GB以下 3,828 / 使い放題MAX+ 7,788→3,608 で整合)
-      return [smart, ...family(660, 1210), aupay(220), { id: "au-1gb", name: "1GB以下利用時割引", monthly: 1650, src: "derived" }];
+      return [smart, ...family(660, 1210), aupay(220)];
     case "mini":
       // スマホミニプラン+: 割引適用後 2,398 / 4,048 / 5,698円(各プランから2,530円引き=スマートバリュー1,100+家族割3人以上1,210+カード割220)
       return [smart, ...family(660, 1210), aupay(220)];

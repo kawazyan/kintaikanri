@@ -207,9 +207,9 @@ test("au: 割引適用後の基本月額が参考資料(総合一覧 12章)の�
   };
   const all = ["smart-value", "family-3"];
   assert.equal(run("auバリューリンクプラン", all), 5478);
-  assert.equal(run("auバリューリンクプラン", [...all, "au-1gb"]), 3828);
+  assert.equal(run("auバリューリンクプラン(〜1GB)", all), 3828);
   assert.equal(run("使い放題MAX+", all), 5258);
-  assert.equal(run("使い放題MAX+", [...all, "au-1gb"]), 3608);
+  assert.equal(run("使い放題MAX+(〜1GB)", all), 3608);
   assert.equal(run("スマホミニプラン+ (〜1GB)", all), 2398);
   assert.equal(run("スマホミニプラン+ (1GB超〜3GB)", all), 4048);
   assert.equal(run("スマホミニプラン+ (3GB超〜5GB)", all), 5698);
