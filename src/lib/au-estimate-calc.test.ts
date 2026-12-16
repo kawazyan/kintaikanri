@@ -151,3 +151,12 @@ test("シニアバリュー: 4,048円 −1,100円 −220円 = 2,728円(au公式�
   assert.equal(u.planPrice, 4048);
   assert.equal(u.net, 2728);
 });
+
+test("UQ トクトクプラン2: 公式の料金例(自宅 5GB超2,728/5GB以下1,628、家族 5GB超3,278/5GB以下2,178)", () => {
+  const planId = "uq-tokutoku2";
+  const calc = (ids: string[]) => calcUsage({ ...newEstimateInput(), planId, discountIds: ids, aupay: true }).net;
+  assert.equal(calc(["uq-home"]), 2728);
+  assert.equal(calc(["uq-home", "uq-5gb"]), 1628);
+  assert.equal(calc(["uq-family"]), 3278);
+  assert.equal(calc(["uq-family", "uq-5gb"]), 2178);
+});

@@ -393,7 +393,7 @@ export const PLANS: Plan[] = [
     brand: "UQ",
     kind: "uq-komikomi",
     price: { オプション無し: 3828, 通話定額ライト2: null, 通話定額2: null },
-    includedOptions: [],
+    includedOptions: ["Pontaパス(プランに含む)"], // 公式: Pontaパス付き(1回10分以内の国内通話無料も含む)
     src: "official",
   },
 ];
@@ -532,6 +532,8 @@ export function discountsFor(plan: Plan | undefined): Discount[] {
       return [
         { id: "uq-home", name: "自宅セット割", monthly: 1100, group: "uq-set", src: OFFICIAL },
         { id: "uq-family", name: "家族セット割", monthly: 550, group: "uq-set", src: OFFICIAL },
+        // 月のデータ利用量が5GB以下の月だけ引かれる(UQ公式の料金例: 自宅セット割 5GB以下 1,628円 / 家族セット割 5GB以下 2,178円)
+        { id: "uq-5gb", name: "データ利用量5GB以下割引", monthly: 1100, src: OFFICIAL },
         aupay(220),
       ];
     case "senior":
