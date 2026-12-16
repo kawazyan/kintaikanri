@@ -678,7 +678,7 @@ export const CAMPAIGNS: Campaign[] = [
   { id: "cp-denki", tab: "CP(料金値引き)", title: "auでんきポイント割引", detail: "電気代の最大5%をポイント還元(Pontaポイント付与)", monthlyBenefit: null, src: "photo" },
   { id: "cp-tsuwa60", tab: "CP(料金値引き)", title: "通話定額割60", detail: "1,100円割引 ※適用条件有", monthlyBenefit: null, brand: "UQ", src: "photo" },
   { id: "cp-netflix", tab: "CP(料金値引き)", title: "Netflixおトク割", detail: "890円×最大5ヶ月 ※適用条件有", monthlyBenefit: null, src: "photo" },
-  { id: "cp-start", tab: "CP(料金値引き)", title: "スマホスタート1年割", detail: "1,408円×最大12ヶ月 ※適用条件有", monthlyBenefit: null, src: "photo" },
+  { id: "cp-start", tab: "CP(料金値引き)", title: "スマホスタート1年割", detail: "1,408円×最大12ヶ月 ※適用条件有", monthlyBenefit: null, brand: "au", src: "photo" },
   { id: "cp-applemusic", tab: "CP(料金値引き)", title: "Apple Music(最大3ヶ月間無料)", detail: "1,180円→0円", monthlyBenefit: null, src: "photo" },
   { id: "cp-youtube", tab: "CP(料金値引き)", title: "YouTube Premium(最大1ヶ月間無料)", detail: "1,280円→0円 ※無料期間終了後最大20%ポイント還元(Pontaポイント付与)", monthlyBenefit: null, src: "photo" },
   { id: "cp-piccoma700", tab: "CP(料金値引き)", title: "ピッコマ(700円コース)(最大2ヶ月無料)", detail: "700円→0円", monthlyBenefit: null, src: "photo" },
