@@ -1,13 +1,14 @@
 // 請求書テンプレート(K.J 請求書テンプレート.xlsx)の固定文言。
-export const INVOICE_REGISTRATION_NUMBER = "T8370001045322";
+export const INVOICE_REGISTRATION_NUMBER = "T0000000000000"; // デモ用の架空の番号
 
 // 請求書の振込先(PDFでは表にして表示する。備考欄の文章には入れない)。
 export const INVOICE_BANK = {
-  bank: "PayPay銀行",
-  branch: "ビジネス営業部",
+  // デモ用の架空の口座
+  bank: "デモ銀行",
+  branch: "サンプル支店",
   accountType: "普通",
-  accountNumber: "3596034",
-  accountHolder: "カ）ケイジェイ",
+  accountNumber: "0000000",
+  accountHolder: "カ）デモ",
 };
 
 // 「振込先情報・備考」欄の既定文(テンプレートのとおり)。請求ごとに修正画面で変更できる。

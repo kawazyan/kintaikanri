@@ -1,3 +1,4 @@
+import { mapUrl } from "@/lib/geocode";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -235,9 +236,13 @@ export default async function AdminRecordsPage({
                   )}
                 </td>
                 <td className="py-2 pr-3">
-                  {r.latitude != null && r.longitude != null
-                    ? `${r.latitude.toFixed(5)}, ${r.longitude.toFixed(5)}`
-                    : "未取得"}
+                  {r.latitude != null && r.longitude != null ? (
+                    <a href={mapUrl(r.latitude, r.longitude)} target="_blank" rel="noreferrer" className="block max-w-[240px] text-blue-300 underline">
+                      {r.address ?? `${r.latitude.toFixed(5)}, ${r.longitude.toFixed(5)}`}
+                    </a>
+                  ) : (
+                    "未取得"
+                  )}
                 </td>
                 <td className="py-2 pr-3 text-slate-500">{r.editedByAdmin ? "管理者修正済" : ""}</td>
                 <td className="py-2 pr-3 whitespace-nowrap">

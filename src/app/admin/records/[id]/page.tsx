@@ -127,8 +127,10 @@ export default async function EditRecordPage({
         </label>
 
         <p className="text-xs text-slate-500">
-          位置情報: {record.latitude != null ? record.latitude.toFixed(6) : "未取得"} /{" "}
-          {record.longitude != null ? record.longitude.toFixed(6) : "未取得"}(修正不可)
+          位置情報: {record.address ? `${record.address}（` : ""}
+          {record.latitude != null ? record.latitude.toFixed(6) : "未取得"} /{" "}
+          {record.longitude != null ? record.longitude.toFixed(6) : "未取得"}
+          {record.address ? "）" : ""}(修正不可)
         </p>
 
         <label className="flex flex-col gap-1 text-sm text-slate-400">

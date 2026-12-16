@@ -1,4 +1,5 @@
 "use server";
+import { reverseGeocode } from "@/lib/geocode";
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
@@ -73,6 +74,8 @@ export async function clockAction(
   });
   if (duplicateError) return { ok: false, error: duplicateError };
 
+  // 緯度経度から住所を引く(取れなければ空欄のまま。打刻は止めない)
+  const address = latitude != null && longitude != null ? await reverseGeocode(latitude, longitude) : null;
   await prisma.clockRecord.create({
     data: {
       staffId,
@@ -80,6 +83,7 @@ export async function clockAction(
       timestamp: now,
       latitude: latitude ?? undefined,
       longitude: longitude ?? undefined,
+      address,
       storeName: matchedShift?.storeName,
       shiftId: matchedShift?.id,
     },

@@ -4,6 +4,10 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  AlarmClock,
+  BellRing,
+  RotateCcw,
+  Upload,
   Banknote,
   Bot,
   Building2,
@@ -27,17 +31,21 @@ const links = [
   { href: "/admin/staff", label: "スタッフ", icon: Users },
   { href: "/admin/shifts", label: "シフト", icon: CalendarDays },
   { href: "/admin/records", label: "打刻記録", icon: Clock3 },
+  { href: "/admin/wakeups", label: "起床報告", icon: AlarmClock },
+  { href: "/admin/shifts/import", label: "シフト取込", icon: Upload },
   { href: "/admin/simple-attendance", label: "簡易勤怠", icon: ListChecks },
   { href: "/admin/payments", label: "振込関係", icon: Banknote },
   { href: "/admin/clients", label: "取引先窓口", icon: Building2 },
   { href: "/admin/attendance-requests", label: "申請・報告管理", icon: Inbox },
   { href: "/admin/expenses", label: "経費", icon: ReceiptText },
+  { href: "/admin/notices", label: "通知", icon: BellRing },
   { href: "/admin/compensation", label: "別途報酬", icon: Gift },
   { href: "/admin/coin-exchanges", label: "コイン交換", icon: Gift },
   { href: "/admin/invoices", label: "請求", icon: FileText },
   { href: "/admin/admins", label: "通知先", icon: Mail },
   { href: "/admin/line", label: "LINE通知", icon: MessageCircle },
   { href: "/admin/bot", label: "BOT管理", icon: Bot },
+  { href: "/admin/demo-reset", label: "デモを初期化", icon: RotateCcw },
 ];
 
 export function AdminNav() {
@@ -85,7 +93,10 @@ export function AdminNav() {
       <nav className="kj-menu-panel" aria-label="管理者メニュー">
         {links.map((item) => {
           const Icon = item.icon;
-          const active = item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
+          // 一番長く一致したメニューだけを選択中にする(シフト と シフト取込 が両方光らないように)
+          const matches = (h: string) => (h === "/admin" ? pathname === "/admin" : pathname === h || pathname.startsWith(`${h}/`));
+          const best = links.filter((l) => matches(l.href)).sort((a, b) => b.href.length - a.href.length)[0];
+          const active = best?.href === item.href;
           return (
             <Link key={item.href} href={item.href} className={`kj-menu-button ${active ? "is-active" : ""}`}>
               <Icon size={18} strokeWidth={2.1} />

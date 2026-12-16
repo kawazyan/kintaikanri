@@ -33,6 +33,7 @@ import { GamePanel } from "./game-panel";
 import { StampCard } from "./stamp-card";
 import { SimpleClockScreen } from "./simple-screen";
 import { BottomTabBar } from "@/components/bottom-tab-bar";
+import { StaffExtras } from "./staff-extras";
 
 const WEEKDAY_LABELS = ["日", "月", "火", "水", "木", "金", "土"];
 
@@ -149,6 +150,7 @@ export default async function ClockPage() {
         </div>
 
         <div className="flex flex-col gap-3 px-4 pt-4">
+          <StaffExtras staffId={staff.id} />
           <StampCard stamp={game.stamp} />
 
           {game.perfectAttendanceThisMonth && (

@@ -1,3 +1,4 @@
+import { isDemoMode } from "@/lib/demo";
 import { Resend } from "resend";
 
 let resendClient: Resend | null = null;
@@ -18,6 +19,7 @@ export async function sendMail(params: {
   subject: string;
   text: string;
 }) {
+  if (isDemoMode()) return; // デモ環境では外部に送らない
   try {
     const from = process.env.MAIL_FROM;
     if (!from) throw new Error("MAIL_FROM is not set");
@@ -42,6 +44,7 @@ export async function sendMailStrict(params: {
   text: string;
   attachments?: { filename: string; content: Buffer }[];
 }) {
+  if (isDemoMode()) return; // デモ環境では外部に送らない(送信したことにする)
   const from = process.env.MAIL_FROM;
   if (!from) throw new Error("MAIL_FROM が設定されていないため、メールを送信できません。");
   const { error } = await getClient().emails.send({

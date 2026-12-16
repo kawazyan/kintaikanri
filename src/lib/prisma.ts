@@ -14,7 +14,9 @@ function createPrismaClient() {
   // total connection usage well under that limit; a warm Lambda instance
   // still reuses this same pool/connection across requests via the
   // module-level singleton below.
-  const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL!, max: 1 });
+  // DB_SCHEMA を入れると、そのスキーマのテーブルを使う(デモ環境を同じDBの別区画に置くため)。
+  const schema = process.env.DB_SCHEMA || undefined;
+  const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL!, max: 1 }, schema ? { schema } : undefined);
   return new PrismaClient({ adapter });
 }
 

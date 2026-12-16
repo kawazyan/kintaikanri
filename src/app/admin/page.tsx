@@ -19,6 +19,7 @@ import { getTodayShiftStatusSummary } from "@/lib/attendance";
 import { jstDayRange } from "@/lib/time";
 import { loadUrgentItems } from "@/lib/urgent-items";
 import { AdminNav } from "./admin-nav";
+import { AdminNoticeAlerts } from "./notice-alerts";
 
 export default async function AdminDashboardPage() {
   await requireAdmin();
@@ -63,6 +64,8 @@ export default async function AdminDashboardPage() {
 
       <h1 className="kj-page-title">管理ダッシュボード</h1>
       <p className="mb-6 text-sm font-medium text-slate-600">勤怠・取引先・請求まで、ここからまとめて管理できます。</p>
+
+      <AdminNoticeAlerts />
 
       {urgentCount > 0 ? (
         <section className="mb-6 rounded-[24px] border-2 border-red-500 bg-red-50 p-4 shadow-[0_10px_26px_rgba(220,38,38,.18)] sm:p-5" aria-label="急ぎ案件">

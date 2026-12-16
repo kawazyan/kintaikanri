@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isDemoMode } from "@/lib/demo";
 
 type LineTextMessage = { type: "text"; text: string };
 
@@ -41,6 +42,7 @@ async function callLineOnce(
   retryKey: string | undefined,
   kind: LineTokenKind,
 ): Promise<LineCallResult> {
+  if (isDemoMode()) return "ok"; // デモ環境では外部に送らない
   const token = getLineToken(kind);
   if (!token) return "no-token";
 

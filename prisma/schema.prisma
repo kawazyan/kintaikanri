@@ -56,6 +56,7 @@ model Staff {
   email        String
   status       StaffStatus @default(ACTIVE)
   excludeFromPayroll Boolean @default(false) // 給与計算(振込関係・粗利)から外す(社長本人など)
+  homeAddress String? // 自宅(交通費の距離の起点)。デモで追加
 
   // LINEグループ連携(未出勤アラートのLINE通知用)
   lineGroupId  String? @unique
@@ -194,6 +195,7 @@ model ClockRecord {
   latitude      Float?
   longitude     Float?
   storeName     String?
+  address       String? // 緯度経度から引いた住所(OpenStreetMap)
   shiftId       String?
   shift         Shift?    @relation(fields: [shiftId], references: [id], onDelete: SetNull)
   editedByAdmin Boolean   @default(false)
@@ -627,10 +629,61 @@ model Expense {
   reviewNote String?
   paidAt DateTime? // 払い済みにした日時(申請支払の人の経費は月末に別で払う。固定支払の人は振込完了に含む)
   paidByName String?
+  // ===== 経費精算の詳細(JOYXSEED向けデモで追加) =====
+  transportType String? // GASOLINE / BUS / TRAIN / SUBWAY / SHINKANSEN / PLANE / TAXI / PARKING / HIGHWAY / HIGHWAY_BUS / NONE
+  tripType String? // ONE_WAY / ROUND
+  distanceKm Float? // 片道のキロ数(ガソリン代の自動計算に使う)
+  oneWayAmount Int? // 片道の金額(往復なら×2が申請額)
+  storeName String? // 店舗名(シフトから自動で入る)
+  siteName String? // 現場名
+  siteAddress String? // 会場・現場の住所
+  shiftId String? // 元のシフト
+  receiptImage String? // 領収書の写真(data URL)
+  deadlineAt DateTime? // 締切(案件終了日の翌日10時)
+  editCount Int @default(0) // スタッフが申請後に直した回数
+  lastEditedAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([staffId, yearMonth])
   @@index([status])
+  @@index([shiftId])
+}
+
+// スタッフごとの「行ったことのある現場」。2回目からはプルダウンで選べ、距離も入力不要になる。
+model StaffSite {
+  id String @id @default(cuid())
+  staffId String
+  siteName String
+  siteAddress String?
+  oneWayKm Float?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([staffId, siteName])
+}
+
+// 起床報告(シフトの日の朝にスタッフが押す)。
+model WakeUpReport {
+  id String @id @default(cuid())
+  staffId String
+  dateKey String // JSTの日付(YYYY-MM-DD)
+  shiftId String?
+  reportedAt DateTime @default(now())
+  @@unique([staffId, dateKey])
+}
+
+// アプリ内の通知(管理画面・スタッフ画面のアラート)。同じ内容をメール・公式LINEで送った場合の見本も出す。
+model AppNotice {
+  id String @id @default(cuid())
+  audience String // ADMIN / STAFF
+  staffId String?
+  kind String // EXPENSE_EDITED / EXPENSE_DEADLINE_SOON / ...
+  title String
+  body String
+  dedupeKey String? @unique
+  createdAt DateTime @default(now())
+  readAt DateTime?
+  @@index([audience, createdAt])
+  @@index([staffId, createdAt])
 }
 
 // 別途報酬申請(item 8)。経費申請とは逆に、スタッフに追加で支払うべき報酬

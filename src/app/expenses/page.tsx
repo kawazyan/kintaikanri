@@ -1,123 +1,153 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getStaffId } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { currentJstYearMonth, formatJst } from "@/lib/time";
+import { currentJstYearMonth, toJstDateValue } from "@/lib/time";
 import { BottomTabBar } from "@/components/bottom-tab-bar";
-import { addExpense, deleteDraftExpense } from "./actions";
 import { SubmitButton } from "@/components/submit-button";
+import { deleteSubmittedExpense } from "./actions";
+import { formatDeadline, remainingText, shiftDeadline, transportLabel } from "@/lib/expense-rules";
+import { needsDailyExpense, runExpenseDeadlineReminders } from "@/lib/expense-reminder";
+import { expenseCategoryText } from "@/lib/audit";
 
-const label = (c: string) => (c === "TRAVEL" ? "交通費" : c === "LODGING" ? "宿泊費" : "その他経費");
+const statusLabel = (s: string) => (s === "SUBMITTED" ? "申請中" : s === "APPROVED" ? "承認済み" : s === "REJECTED" ? "却下" : "下書き");
+const WD = ["日", "月", "火", "水", "木", "金", "土"];
+const dayLabel = (d: Date) => {
+  const k = toJstDateValue(d);
+  const w = new Date(`${k}T12:00:00+09:00`).getDay();
+  return `${Number(k.slice(5, 7))}/${Number(k.slice(8))}（${WD[w]}）`;
+};
 
-export default async function ExpensesPage() {
+export default async function ExpensesPage({ searchParams }: { searchParams: Promise<{ done?: string; edited?: string }> }) {
   const staffId = await getStaffId();
   if (!staffId) redirect("/");
+  const sp = await searchParams;
+  const now = new Date();
+  await runExpenseDeadlineReminders({ now, staffId });
   const ym = currentJstYearMonth();
-  const [items, assignments, autoRules] = await Promise.all([
-    prisma.expense.findMany({ where: { staffId, yearMonth: ym }, orderBy: { expenseDate: "desc" } }),
-    prisma.workOrderStaff.findMany({
-      where: { staffId, workOrder: { yearMonth: ym, status: { in: ["APPROVED", "CHANGES_PENDING"] } } },
-      include: { workOrder: { include: { client: true } } },
-    }),
-    // 自動で経費が入る人(StaffExpenseRule)。入力不要の項目を画面に出して、二重に申請しないようにする
-    prisma.staffExpenseRule.findMany({ where: { staffId, fromMonth: { lte: ym } }, orderBy: { createdAt: "asc" } }),
+  const since = new Date(now.getTime() - 21 * 24 * 3600 * 1000);
+  const [staff, items, shifts, autoRules, notices] = await Promise.all([
+    prisma.staff.findUnique({ where: { id: staffId }, select: { dailyTravelInclTax: true, travelExpenseIncluded: true } }),
+    prisma.expense.findMany({ where: { staffId, expenseDate: { gte: new Date(now.getTime() - 45 * 24 * 3600 * 1000) } }, orderBy: [{ expenseDate: "desc" }, { createdAt: "desc" }] }),
+    prisma.shift.findMany({ where: { staffId, cancelledAt: null, startTime: { gte: since, lte: now } }, orderBy: { startTime: "desc" } }),
+    prisma.staffExpenseRule.findMany({ where: { staffId, fromMonth: { lte: ym } } }),
+    prisma.appNotice.findMany({ where: { audience: "STAFF", staffId, kind: "EXPENSE_DEADLINE_SOON", readAt: null }, orderBy: { createdAt: "desc" }, take: 3 }),
   ]);
-  const autoKm = autoRules.some((r) => r.kind === "KM");
-  const autoFixed = autoRules.filter((r) => r.kind === "FIXED" && r.label && r.amount != null);
-  const total = items.reduce((s, x) => s + x.amountTaxInclusive, 0);
+  const daily = staff ? needsDailyExpense(staff) : true;
+  const rows = await Promise.all(
+    shifts.map(async (s) => {
+      const deadline = await shiftDeadline(s);
+      const mine = items.filter((x) => x.shiftId === s.id && x.status !== "REJECTED");
+      return { s, deadline, mine };
+    })
+  );
+  const monthTotal = items.filter((x) => x.yearMonth === ym && x.status !== "REJECTED").reduce((a, x) => a + x.amountTaxInclusive, 0);
 
   return (
     <main className="request-screen min-h-dvh text-slate-100">
       <div className="mx-auto max-w-md px-4 pb-28 pt-[calc(100px_+_env(safe-area-inset-top))]">
-        <h1 className="text-2xl font-black">経費申請</h1>
-        <p className="mt-1 text-sm text-slate-500">実際に支払った税込金額を入力</p>
+        <h1 className="text-2xl font-black">経費精算</h1>
+        <p className="mt-1 text-sm text-slate-400">出勤した日ごとに申請します。締切は案件終了日の翌日10時です。</p>
+
+        {sp.done && <p className="mt-4 rounded-2xl bg-emerald-50 p-3 text-sm font-black text-emerald-800">申請しました。</p>}
+        {sp.edited && <p className="mt-4 rounded-2xl bg-emerald-50 p-3 text-sm font-black text-emerald-800">直しました。管理者に通知が届きます。</p>}
+
+        {notices.map((n) => (
+          <div key={n.id} className="mt-4 rounded-2xl border-2 border-red-300 bg-red-50 p-4 text-red-900">
+            <p className="text-sm font-black">⚠ {n.title}</p>
+            <p className="mt-1 whitespace-pre-line text-xs font-bold">{n.body}</p>
+          </div>
+        ))}
 
         <div className="mt-5 rounded-3xl bg-[#0f1e2d] p-5 text-white shadow-lg">
-          <p className="text-xs font-bold text-slate-300">今月入力済み</p>
-          <p className="mt-1 text-3xl font-black">¥{total.toLocaleString()}</p>
-          <p className="mt-2 text-xs text-slate-400">交通費・宿泊費は税込金額から税抜額と税分を自動計算します。</p>
+          <p className="text-xs font-bold text-slate-300">今月の申請額（税込）</p>
+          <p className="mt-1 text-3xl font-black">¥{monthTotal.toLocaleString()}</p>
+          <p className="mt-2 text-xs text-slate-400">ガソリン代は距離から自動計算（領収書不要）。高速代・公共交通機関などは領収書の写真が必要です。</p>
         </div>
 
-        {(autoKm || autoFixed.length > 0) && (
+        {(!daily || autoRules.length > 0) && (
           <div className="mt-4 rounded-3xl border-2 border-emerald-300 bg-emerald-50 p-4 text-emerald-950">
-            <p className="text-sm font-black">✅ 次の経費は自動で入ります（入力しないでください）</p>
-            <ul className="mt-2 space-y-1 text-xs font-bold">
-              {autoKm && <li>・ガソリン代：出勤した店の距離から、毎月自動で計算されます（高速代・駐車場代だけ、下から申請してください）</li>}
-              {autoFixed.map((r) => (
-                <li key={r.id}>・{r.label}：毎月 ¥{(r.amount ?? 0).toLocaleString()}</li>
-              ))}
-            </ul>
-            <p className="mt-2 text-[11px] text-emerald-800">自動で入った分は、下の一覧に「承認済み」で出ます。同じものを申請すると二重になります。</p>
+            <p className="text-sm font-black">✅ 交通費は毎日の出勤から自動で入ります</p>
+            <p className="mt-1 text-xs font-bold">高速代・駐車場代など、それ以外にかかった分だけ申請してください。</p>
           </div>
         )}
 
-        <form action={addExpense} className="mt-4 space-y-3 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-black/5">
-          <input type="hidden" name="yearMonth" value={ym} />
-          <div className="grid grid-cols-[2fr_3fr] gap-3">
-            <label className="block min-w-0 text-xs font-black">
-              日付（交通費は空欄でもOK）
-              <input type="date" name="expenseDate" className="mt-1 w-full min-w-0 rounded-xl border px-2 py-3 text-sm" />
-            </label>
-            <label className="block min-w-0 text-xs font-black">
-              区分
-              <select name="category" className="mt-1 w-full min-w-0 rounded-xl border p-3 text-sm">
-                <option value="TRAVEL">交通費</option>
-                <option value="LODGING">宿泊費</option>
-                <option value="OTHER">その他経費</option>
-              </select>
-            </label>
-          </div>
-          <label className="block text-xs font-black">
-            対象月（交通費で日付を空欄にしたときに使います）
-            <input type="month" name="expenseMonth" defaultValue={ym} className="mt-1 w-full rounded-xl border p-3 text-sm" />
-          </label>
-          <label className="block text-xs font-black">
-            対象案件
-            <select name="workOrderStaffId" className="mt-1 w-full rounded-xl border p-3 text-sm">
-              <option value="">指定なし</option>
-              {assignments.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.workOrder.client.name} / {a.workOrder.defaultStoreName}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block text-xs font-black">
-            税込金額
-            <input name="amountTaxInclusive" type="number" min="0" required className="mt-1 w-full rounded-xl border p-3 text-sm" />
-          </label>
-          <label className="block text-xs font-black">
-            内容・備考
-            <textarea name="description" rows={2} className="mt-1 w-full rounded-xl border p-3 text-sm" placeholder="その他経費は必須" />
-          </label>
-          <SubmitButton className="w-full rounded-2xl bg-[#b91c1c] py-3 font-black text-white shadow-[0_4px_0_#7f1d1d]">経費を申請する</SubmitButton>
-        </form>
-
-        <section className="mt-5 overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-black/5">
-          {items.length ? (
-            items.map((x) => (
-              <div key={x.id} className="border-b p-4 last:border-0">
-                <div className="flex justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-black">
-                      {label(x.category)} <span className="ml-1 text-xs font-bold text-slate-400">{formatJst(x.expenseDate).slice(0, 10)}</span>
+        <h2 className="mt-6 text-sm font-black text-slate-300">出勤した日（直近3週間）</h2>
+        <section className="mt-2 overflow-hidden rounded-3xl bg-white text-slate-900 shadow-sm ring-1 ring-black/5">
+          {rows.length ? (
+            rows.map(({ s, deadline, mine }) => {
+              const closed = now >= deadline;
+              return (
+                <div key={s.id} className="flex items-center justify-between gap-3 border-b p-4 last:border-0">
+                  <div className="min-w-0">
+                    <p className="text-sm font-black">{dayLabel(s.startTime)} <span className="ml-1 text-xs font-bold text-slate-500">{s.storeName}</span></p>
+                    <p className={`mt-1 text-[11px] font-bold ${closed ? "text-slate-400" : deadline.getTime() - now.getTime() < 2 * 3600 * 1000 ? "text-red-600" : "text-amber-700"}`}>
+                      締切 {formatDeadline(deadline)}・{remainingText(deadline, now)}
                     </p>
-                    <p className="mt-1 text-xs text-slate-500">{x.description || "—"}</p>
-                    <p className="mt-1 text-[11px] text-slate-400">
-                      税抜 ¥{x.amountExTax.toLocaleString()} / 税 ¥{x.taxAmount.toLocaleString()}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="font-black">¥{x.amountTaxInclusive.toLocaleString()}</p>
-                    <p className="mt-1 text-xs font-bold text-slate-400">{x.status}</p>
-                    {x.status === "DRAFT" && (
-                      <form action={deleteDraftExpense.bind(null, x.id)}>
-                        <SubmitButton className="mt-2 text-xs font-bold text-red-600">削除</SubmitButton>
-                      </form>
+                    {mine.length > 0 && (
+                      <p className="mt-1 text-[11px] font-bold text-emerald-700">
+                        申請済み {mine.map((x) => `${x.category === "TRAVEL" ? transportLabel(x.transportType) : expenseCategoryText(x.category)} ¥${x.amountTaxInclusive.toLocaleString()}`).join("・")}
+                      </p>
                     )}
                   </div>
+                  {closed ? (
+                    <span className="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-400">{mine.length ? "提出済み" : "締切済み"}</span>
+                  ) : (
+                    <Link href={`/expenses/new?shift=${s.id}`} className={`shrink-0 rounded-full px-3 py-2 text-xs font-black ${mine.length ? "bg-slate-100 text-slate-700" : "bg-[#b91c1c] text-white"}`}>
+                      {mine.length ? "追加する" : daily ? "申請する" : "申請する"}
+                    </Link>
+                  )}
                 </div>
-              </div>
-            ))
+              );
+            })
+          ) : (
+            <p className="p-5 text-sm text-slate-400">直近3週間の出勤はありません。</p>
+          )}
+        </section>
+        <Link href="/expenses/new" className="mt-3 block rounded-2xl border border-slate-500 py-3 text-center text-sm font-black text-slate-200">
+          シフトにない日の経費を申請する
+        </Link>
+
+        <h2 className="mt-6 text-sm font-black text-slate-300">申請した経費</h2>
+        <section className="mt-2 overflow-hidden rounded-3xl bg-white text-slate-900 shadow-sm ring-1 ring-black/5">
+          {items.length ? (
+            items.map((x) => {
+              const editable = x.status === "SUBMITTED" && (!x.deadlineAt || now < x.deadlineAt);
+              return (
+                <div key={x.id} className="border-b p-4 last:border-0">
+                  <div className="flex justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-black">
+                        {x.category === "TRAVEL" ? transportLabel(x.transportType) : expenseCategoryText(x.category)}
+                        {x.tripType && <span className="ml-1 text-xs font-bold text-slate-500">{x.tripType === "ROUND" ? "往復" : "片道"}</span>}
+                        <span className="ml-1 text-xs font-bold text-slate-400">{dayLabel(x.expenseDate)}</span>
+                      </p>
+                      <p className="mt-1 text-xs text-slate-500">
+                        {[x.siteName, x.siteAddress].filter(Boolean).join("・") || x.storeName || "—"}
+                        {x.distanceKm != null && `・片道${x.distanceKm}km`}
+                      </p>
+                      <p className="mt-1 text-[11px] text-slate-400">
+                        {x.receiptImage ? "領収書あり" : "領収書なし"}
+                        {x.editCount > 0 && `・${x.editCount}回修正`}
+                        {x.description && `・${x.description}`}
+                      </p>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p className="font-black">¥{x.amountTaxInclusive.toLocaleString()}</p>
+                      <p className="mt-1 text-xs font-bold text-slate-400">{statusLabel(x.status)}</p>
+                      {editable && (
+                        <div className="mt-2 flex justify-end gap-3">
+                          <Link href={`/expenses/${x.id}/edit`} className="text-xs font-black text-blue-600">直す</Link>
+                          <form action={deleteSubmittedExpense.bind(null, x.id)}>
+                            <SubmitButton className="text-xs font-bold text-red-600">取消</SubmitButton>
+                          </form>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })
           ) : (
             <p className="p-5 text-sm text-slate-400">まだ経費はありません。</p>
           )}
