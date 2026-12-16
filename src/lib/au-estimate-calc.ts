@@ -3,6 +3,7 @@ import {
   CAMPAIGNS,
   CONTRACT_FEE,
   DEFAULT_DISCOUNT_ID,
+  INCLUDED_REMOVAL,
   discountsFor,
   OPTIONS,
   PLANS,
@@ -112,7 +113,7 @@ export type UsageResult = {
   net: number | null;
 };
 
-export function calcUsage(input: Pick<EstimateInput, "planId" | "callOption" | "planPriceManual" | "optionIds" | "discountIds" | "campaignIds">): UsageResult {
+export function calcUsage(input: Pick<EstimateInput, "planId" | "callOption" | "planPriceManual" | "optionIds" | "discountIds" | "campaignIds" | "removedIncluded">): UsageResult {
   const plan = PLANS.find((p) => p.id === input.planId);
   const planPrice = plan ? (plan.price[input.callOption] ?? input.planPriceManual) : null;
   const optionsTotal = OPTIONS.filter((o) => input.optionIds.includes(o.id)).reduce((s, o) => s + o.monthly, 0);
@@ -122,7 +123,9 @@ export function calcUsage(input: Pick<EstimateInput, "planId" | "callOption" | "
   const hasMane = CAMPAIGNS.some((c) => c.tab === "au マネ活特典" && input.campaignIds.includes(c.id));
   const unexplained = hasMane && plan?.id === "valuelink-moneykatsu2" ? UNEXPLAINED_BENEFIT : 0;
   const benefit = discount + campaign + unexplained;
-  const subtotal = planPrice == null ? null : planPrice + optionsTotal;
+  // プランに含むオプションを外した分は、小計から引く(外したものは画面に残る)
+  const removedDeduction = (plan?.includedOptions ?? []).filter((n) => input.removedIncluded.includes(n)).reduce((s, n) => s + (INCLUDED_REMOVAL[n] ?? 0), 0);
+  const subtotal = planPrice == null ? null : planPrice + optionsTotal - removedDeduction;
   return {
     planName: plan?.name ?? "",
     planPrice,

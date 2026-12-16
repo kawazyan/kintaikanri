@@ -317,6 +317,19 @@ const VALUELINK_INCLUDED = [
   "au 海外放題 毎月15日分無料(プランに含む)",
 ];
 
+/**
+ * プランに含むオプションを外したときに、月額から下がる額。
+ * Pontaパスだけ、単体の月額548円(au公式・報道で確認)を入れている。実機で外したときの減額が同額かは未確認。
+ * それ以外は金額が確認できていないため null(外しても金額は変わらない)。
+ */
+export const INCLUDED_REMOVAL: Record<string, number | null> = {
+  "Pontaパス(プランに含む)": 548,
+  "au Starlink Direct(プランに含む)": null,
+  "au 5G Fast Lane(プランに含む)": null,
+  "au 海外放題 毎月15日分無料(プランに含む)": null,
+  "地震の備えサポート(プランに含む)": null,
+};
+
 /** 料金プラン一覧。価格が確認できたのは マネ活2 だけ。ほかは選べるが月額は手入力 */
 export const PLANS: Plan[] = [
   {

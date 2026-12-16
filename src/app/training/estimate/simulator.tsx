@@ -15,6 +15,7 @@ import {
   OPTIONS,
   OPTION_KIND_LABEL,
   type OptionKind,
+  INCLUDED_REMOVAL,
   PAYMENT_COUNTS,
   PAYMENT_PROGRAMS,
   PLANS,
@@ -306,7 +307,19 @@ export function EstimateSimulator() {
                   <GrayBtn onClick={() => setModal("options")}>オプション変更</GrayBtn>
                 </div>
                 <ul className="mt-2 min-h-[72px] divide-y divide-dotted divide-slate-300">
-                  {(plan?.includedOptions ?? []).filter((n) => !input.removedIncluded.includes(n)).map((n) => <OptionChip key={n} name={n} price="0円" />)}
+                  {(plan?.includedOptions ?? []).map((n) => {
+                    const removed = input.removedIncluded.includes(n);
+                    const cut = INCLUDED_REMOVAL[n];
+                    return (
+                      <OptionChip
+                        key={n}
+                        name={n}
+                        on={!removed}
+                        price={removed && cut ? `▲${cut.toLocaleString("ja-JP")}円` : "0円"}
+                        onToggle={() => patch({ removedIncluded: removed ? input.removedIncluded.filter((x) => x !== n) : [...input.removedIncluded, n] })}
+                      />
+                    );
+                  })}
                   {OPTIONS.filter((o) => input.optionIds.includes(o.id) && !(plan?.includedOptions ?? []).includes(o.name)).map((o) => (
                     <OptionChip key={o.id} name={o.name} price={o.kind === "once" ? `${yen(o.once ?? 0)}(1回)` : yen(o.monthly)} />
                   ))}
@@ -316,26 +329,73 @@ export function EstimateSimulator() {
               <div className="bg-white p-3">
                 <b className="text-[18px] text-[#a01637]">割引サービス</b>
                 <div className="mt-1.5 flex flex-col gap-1.5">
-                  {discountsFor(plan).length === 0 && <p className="rounded border border-slate-300 bg-slate-50 px-3 py-2 text-slate-400">このプランで選べる割引はありません</p>}
-                  {discountsFor(plan).map((d) => {
-                    const on = input.discountIds.includes(d.id);
-                    return (
-                      <button
-                        key={d.id}
-                        type="button"
-                        onClick={() => {
-                          const rest = input.discountIds.filter((id) => id !== d.id && !(d.group && discountsFor(plan).find((x) => x.id === id)?.group === d.group));
-                          patch({ discountIds: on ? rest : [...rest, d.id] });
-                        }}
-                        className={`flex items-center gap-2 text-left text-[20.4px] ${on ? "" : "text-slate-500"}`}
-                      >
-                        <span className="flex min-h-11 min-w-0 flex-1 items-center justify-between rounded border border-slate-400 bg-white px-3">
-                          <span className="truncate">{d.name} ▲{d.monthly.toLocaleString("ja-JP")}円</span><ChevronDown size={19} className="shrink-0" />
-                        </span>
-                        <span className={`shrink-0 rounded-lg px-4 py-2.5 text-[18px] font-bold text-white ${on ? "bg-red-600" : "bg-slate-400"}`}>{on ? "ON" : "OFF"}</span>
-                      </button>
+                  {(() => {
+                    const all = discountsFor(plan);
+                    const MAIN = ["smart-value", "family-2", "family-3"];
+                    const main = all.filter((d) => MAIN.includes(d.id));
+                    const hasFamily = main.some((d) => d.id.startsWith("family"));
+                    const toggleOne = (d: (typeof all)[number], on: boolean) => {
+                      const rest = input.discountIds.filter((id) => id !== d.id && !(d.group && all.find((x) => x.id === id)?.group === d.group));
+                      patch({ discountIds: on ? rest : [...rest, d.id] });
+                    };
+                    const onOff = (on: boolean) => (
+                      <span className={`shrink-0 rounded-lg px-4 py-2.5 text-[18px] font-bold text-white ${on ? "bg-red-600" : "bg-slate-400"}`}>{on ? "ON" : "OFF"}</span>
                     );
-                  })}
+                    // スマートバリューと家族割は1つのプルダウンにまとめる(例: スマートバリュー+家族割3人以上 ▲2,310円)
+                    const combos: { key: string; ids: string[]; label: string; total: number }[] = [];
+                    if (hasFamily) {
+                      const sv = main.find((d) => d.id === "smart-value");
+                      const fams = main.filter((d) => d.id.startsWith("family"));
+                      const short = (d: (typeof all)[number]) => (d.id === "family-2" ? "家族割2人" : "家族割3人以上");
+                      if (sv) combos.push({ key: "smart-value", ids: ["smart-value"], label: sv.name, total: sv.monthly });
+                      for (const f of fams) combos.push({ key: f.id, ids: [f.id], label: short(f), total: f.monthly });
+                      if (sv) for (const f of fams) combos.push({ key: `smart-value+${f.id}`, ids: ["smart-value", f.id], label: `${sv.name}+${short(f)}`, total: sv.monthly + f.monthly });
+                    }
+                    const curMain = input.discountIds.filter((id) => MAIN.includes(id));
+                    const curKey = combos.find((c) => c.ids.length === curMain.length && c.ids.every((id) => curMain.includes(id)))?.key ?? "";
+                    const mainOn = curKey !== "";
+                    return (
+                      <>
+                        {all.length === 0 && <p className="rounded border border-slate-300 bg-slate-50 px-3 py-2 text-slate-400">このプランで選べる割引はありません</p>}
+                        {hasFamily ? (
+                          <div className={`flex items-center gap-2 text-[20.4px] ${mainOn ? "" : "text-slate-500"}`}>
+                            <select
+                              value={curKey}
+                              onChange={(e) => {
+                                const c = combos.find((x) => x.key === e.target.value);
+                                const others = input.discountIds.filter((id) => !MAIN.includes(id));
+                                patch({ discountIds: c ? [...others, ...c.ids] : others });
+                              }}
+                              className="min-h-11 min-w-0 flex-1 rounded border border-slate-400 bg-white px-2 text-[16.8px] font-bold"
+                            >
+                              <option value="">適用なし</option>
+                              {combos.map((c) => <option key={c.key} value={c.key}>{c.label} ▲{c.total.toLocaleString("ja-JP")}円</option>)}
+                            </select>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const others = input.discountIds.filter((id) => !MAIN.includes(id));
+                                patch({ discountIds: mainOn ? others : [...others, "smart-value"] });
+                              }}
+                            >
+                              {onOff(mainOn)}
+                            </button>
+                          </div>
+                        ) : null}
+                        {all.filter((d) => !hasFamily || !MAIN.includes(d.id)).map((d) => {
+                          const on = input.discountIds.includes(d.id);
+                          return (
+                            <button key={d.id} type="button" onClick={() => toggleOne(d, on)} className={`flex items-center gap-2 text-left text-[20.4px] ${on ? "" : "text-slate-500"}`}>
+                              <span className="flex min-h-11 min-w-0 flex-1 items-center justify-between rounded border border-slate-400 bg-white px-3">
+                                <span className="truncate">{d.name} ▲{d.monthly.toLocaleString("ja-JP")}円</span><ChevronDown size={19} className="shrink-0" />
+                              </span>
+                              {onOff(on)}
+                            </button>
+                          );
+                        })}
+                      </>
+                    );
+                  })()}
                 </div>
               </div>
 
@@ -558,12 +618,12 @@ function Select({ value, onChange, children, className = "" }: { value: string; 
   );
 }
 
-function OptionChip({ name, price }: { name: string; price: string }) {
+function OptionChip({ name, price, on = true, onToggle }: { name: string; price: string; on?: boolean; onToggle?: () => void }) {
   return (
-    <li className="flex items-center gap-3 py-1.5 text-[18px]">
-      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-[#0a9b5c] text-[18px] text-white">✓</span>
+    <li className={`flex items-center gap-3 py-1.5 text-[18px] ${on ? "" : "text-slate-400"}`}>
+      <button type="button" disabled={!onToggle} onClick={onToggle} className={`flex h-6 w-6 shrink-0 items-center justify-center rounded text-[18px] ${on ? "bg-[#0a9b5c] text-white" : "border-2 border-slate-400 bg-white"}`}>{on ? "✓" : ""}</button>
       <span className="min-w-0 flex-1 leading-tight">{name}</span>
-      <span className="shrink-0 tabular-nums text-slate-500">{price}</span>
+      <span className={`shrink-0 tabular-nums ${on ? "text-slate-500" : "font-bold text-red-600"}`}>{price}</span>
     </li>
   );
 }
