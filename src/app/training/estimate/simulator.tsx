@@ -512,6 +512,8 @@ export function EstimateSimulator() {
         const shown = filter === "すべて" ? plans : plans.filter((p) => p.name === filter);
         const callList = CALL_OPTIONS.filter((c) => (plan ? plan.price[c] !== undefined : AU_CALL_OPTIONS.includes(c as (typeof AU_CALL_OPTIONS)[number])));
         const close = () => { setPlanFilter(null); setModal(null); };
+        const selectPlan = (p: (typeof plans)[number]) =>
+          patch({ planId: p.id, callOption: p.price[input.callOption] === undefined ? "オプション無し" : input.callOption, planPriceManual: null, removedIncluded: [], discountIds: input.discountIds.filter((id) => discountsFor(p).some((d) => d.id === id)) });
         const radio = (on: boolean) => (
           <span className={`block h-[26px] w-[26px] shrink-0 rounded-full border-2 ${on ? "border-[#3d6b1f] bg-[#3d6b1f] shadow-[inset_0_0_0_4px_#e3f4e3]" : "border-slate-400 bg-white"}`} />
         );
@@ -528,7 +530,12 @@ export function EstimateSimulator() {
               <div className="mt-6 pl-[170px]">
                 <select
                   value={filter}
-                  onChange={(e) => setPlanFilter(e.target.value)}
+                  onChange={(e) => {
+                    // プルダウン(タブ)でプランを選んだら、そのプランの箱も自動で選択される(選択は外せない)
+                    setPlanFilter(e.target.value);
+                    const hit = plans.find((p) => p.name === e.target.value);
+                    if (hit) selectPlan(hit);
+                  }}
                   className="h-[66px] w-full max-w-[780px] rounded-md border border-slate-400 bg-white px-5 text-[22px]"
                 >
                   <option value="すべて">すべて</option>
@@ -543,7 +550,7 @@ export function EstimateSimulator() {
                     <button
                       key={p.id}
                       type="button"
-                      onClick={() => patch({ planId: p.id, callOption: p.price[input.callOption] === undefined ? "オプション無し" : input.callOption, planPriceManual: null, removedIncluded: [], discountIds: input.discountIds.filter((id) => discountsFor(p).some((d) => d.id === id)) })}
+                      onClick={() => selectPlan(p)}
                       className={card(on)}
                     >
                       <span className="absolute left-5 top-1/2 flex h-[26px] w-[26px] -translate-y-1/2">{radio(on)}</span>
