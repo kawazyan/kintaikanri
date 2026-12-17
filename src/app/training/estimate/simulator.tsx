@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BarChart3, X, ChevronDown, ChevronLeft, ClipboardPlus, Copy, CloudDownload, CloudUpload, FileText, Grip, HelpCircle, Link2, ListChecks, Pencil, RotateCcw, PlayCircle, Search, Smartphone, SquareDashed } from "lucide-react";
 import {
   AU_CALL_OPTIONS,
@@ -179,6 +179,7 @@ function EstimateSimulatorInner({ standalone = false }: { standalone?: boolean }
         </div>
       )}
 
+      <FitBox>
       <div className="pb-2 pl-2 pr-2 pt-[4.8px] md:pl-[26.4px] md:pr-[14.4px]">
         {/* タイトル行 */}
         <div className="flex min-h-[42px] flex-wrap items-center gap-[12px]">
@@ -561,6 +562,7 @@ function EstimateSimulatorInner({ standalone = false }: { standalone?: boolean }
           <button type="button" disabled className="flex items-center gap-2 bg-[#ee4b1c] px-3 py-3 text-left text-[18px] font-bold text-white"><SquareDashed size={18} />ポイントシミュレーターに連携</button>
         </div>
       </div>
+      </FitBox>
 
       {modal === "discount" && (
         <Modal title="割引内訳入力" onClose={() => setModal(null)}>
@@ -761,6 +763,41 @@ function OptionChip({ name, price, on = true, onToggle }: { name: string; price:
       <span className="min-w-0 flex-1 leading-tight">{name}</span>
       <span className={`shrink-0 tabular-nums ${on || price === "0円" ? "text-slate-500" : "font-bold text-red-600"}`}>{price}</span>
     </li>
+  );
+}
+
+/** 横幅1024px以上の画面では、縮小して画面内に全部収める(スクロールや拡大率の調整なしで全体が見える)。1024px未満は縦に並べてスクロール */
+function FitBox({ children }: { children: React.ReactNode }) {
+  const outer = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState<{ w: number; h: number; s: number } | null>(null);
+  useLayoutEffect(() => {
+    const calc = () => {
+      const o = outer.current;
+      const i = inner.current;
+      if (!o || !i) return;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      if (vw < 1024) return setFit((f) => (f ? null : f));
+      const lw = Math.max(1280, vw);
+      const top = o.getBoundingClientRect().top + window.scrollY;
+      const h = i.offsetHeight;
+      const s = Math.min(1, vw / lw, (vh - top - 52) / h);
+      setFit((f) => (f && f.w === lw && f.h === h && Math.abs(f.s - s) < 0.001 ? f : { w: lw, h, s }));
+    };
+    calc();
+    const ro = new ResizeObserver(calc);
+    if (inner.current) ro.observe(inner.current);
+    window.addEventListener("resize", calc);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", calc);
+    };
+  }, []);
+  return (
+    <div ref={outer} style={fit ? { width: fit.w * fit.s, height: fit.h * fit.s, margin: "0 auto" } : undefined}>
+      <div ref={inner} style={fit ? { width: fit.w, transform: `scale(${fit.s})`, transformOrigin: "top left" } : undefined}>{children}</div>
+    </div>
   );
 }
 
