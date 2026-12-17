@@ -13,6 +13,7 @@ import {
   Gift,
   Inbox,
   LayoutDashboard,
+  Link2,
   ListChecks,
   LogOut,
   Mail,
@@ -38,6 +39,7 @@ const links = [
   { href: "/admin/admins", label: "通知先", icon: Mail },
   { href: "/admin/line", label: "LINE通知", icon: MessageCircle },
   { href: "/admin/bot", label: "BOT管理", icon: Bot },
+  { href: "/admin/training-link", label: "訓練リンク", icon: Link2 },
 ];
 
 export function AdminNav() {
