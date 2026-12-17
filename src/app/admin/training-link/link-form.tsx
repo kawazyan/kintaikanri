@@ -20,7 +20,7 @@ export function TrainingLinkForm() {
       {res && "error" in res && <p className="text-sm font-bold text-red-500">{res.error}</p>}
       {res && "url" in res && (
         <div className="space-y-2 rounded-lg border border-slate-300 p-3">
-          <p className="text-sm font-bold">{res.expiresAt} まで有効(これを過ぎると開けません)</p>
+          <p className="text-sm font-bold">{res.expiresAt} までに開いてください(過ぎると開けません)。開いた時点から3時間使えます</p>
           <textarea readOnly value={res.url} rows={4} className="w-full break-all rounded border border-slate-300 p-2 text-xs" onFocus={(e) => e.currentTarget.select()} />
           <button
             type="button"

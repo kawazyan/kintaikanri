@@ -12,7 +12,7 @@ export async function issueTrainingLink(): Promise<TrainingLinkResult> {
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host");
   const proto = h.get("x-forwarded-proto") ?? "https";
-  const url = `${proto}://${host}/au-training?t=${encodeURIComponent(token)}`;
+  const url = `${proto}://${host}/au-training/start?t=${encodeURIComponent(token)}`;
   const expiresAt = new Date(exp * 1000).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
   return { url, expiresAt };
 }
