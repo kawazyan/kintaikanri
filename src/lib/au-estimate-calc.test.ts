@@ -256,3 +256,29 @@ test("+1collection: 商品名から機種を読み取る(名前に書かれた�
   assert.equal(categoryOf("iPhone Air用 ブックタイプケース／Metallic Navy"), "ブックタイプケース");
   assert.equal(categoryOf("iPhone 17 Pro用 保護ガラス(サファイアガラス)"), "保護シート");
 });
+
+test("+1collection: 24回/48回払いは分割支払金・実質負担金・青フッターに足され、一括は足されない", () => {
+  const base = { ...newEstimateInput(), deviceName: "x", price: 100000, program: "通常割賦" as const, count: 24, collection: [{ id: 1, name: "ガラス", price: 5610 }] };
+  const none = calcEstimate({ ...base, collection: [] });
+  const c0 = calcEstimate({ ...base, collectionCount: 0 });
+  assert.equal(c0.installmentTotal, none.installmentTotal);
+  assert.equal(c0.netBurden, none.netBurden);
+  const c24 = calcEstimate({ ...base, collectionCount: 24 }); // 5,610/24=233 余り 251
+  assert.equal(c24.collection.monthly, 233);
+  assert.equal(c24.collection.first, 251);
+  assert.equal(c24.installmentTotal, none.installmentTotal! + 5610);
+  assert.equal(c24.netBurden, none.netBurden! + 5610);
+  assert.equal(c24.firstTotal, none.firstTotal! + 251);
+  assert.equal(c24.monthlyDevice, none.monthlyDevice! + 233);
+  const c48 = calcEstimate({ ...base, collectionCount: 48 }); // 5,610/48=116 余り 42+... 
+  assert.equal(c48.installmentTotal, none.installmentTotal! + 5610);
+  assert.equal(c48.monthlyDevice, none.monthlyDevice! + 116);
+});
+
+test("+1collection: 端末なしでも商品の分割分は分割支払金に出る。何もなければ null", () => {
+  const base = { ...newEstimateInput(), collection: [{ id: 1, name: "ガラス", price: 5610 }], collectionCount: 24 };
+  const r = calcEstimate(base);
+  assert.equal(r.installmentTotal, 5610);
+  assert.equal(r.monthlyDevice, 233);
+  assert.equal(calcEstimate({ ...base, collection: [] }).installmentTotal, null);
+});

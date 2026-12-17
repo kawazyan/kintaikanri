@@ -49,6 +49,7 @@ function effInput(s: Slot): EstimateInput {
     ...s.input,
     campaignIds: campaignsFor(s.mode, s.input.campaignIds, s.input.planId).filter((id) => !off.includes(`cp:${id}`)),
     optionIds: s.input.optionIds.filter((id) => !off.includes(`opt:${id}`)),
+    collection: s.input.collection.filter((c) => !off.includes(`col:${c.id}`)),
     removedIncluded: [...s.input.removedIncluded, ...off.filter((k) => k.startsWith("inc:")).map((k) => k.slice(4))],
   };
   if (!isSupportedMode(s.mode)) return base;
@@ -120,6 +121,8 @@ function EstimateSimulatorInner({ standalone = false }: { standalone?: boolean }
 
   const plan = PLANS.find((p) => p.id === input.planId);
   const device = result.device;
+  /** +1collection のうち、緑チェックが入っている(金額に入る)商品 */
+  const colOn = input.collection.filter((c) => !input.offIds.includes(`col:${c.id}`));
 
   const toggleOff = (key: string) => patch({ offIds: input.offIds.includes(key) ? input.offIds.filter((k) => k !== key) : [...input.offIds, key] });
 
@@ -295,7 +298,7 @@ function EstimateSimulatorInner({ standalone = false }: { standalone?: boolean }
                   <div className="mt-3 border-t border-slate-300 pt-2">
                     <div className="flex items-center justify-between">
                       <b className="text-[18px] text-[#0b4a73]">分割支払金</b>
-                      <span className="text-[22.8px] tabular-nums">{device ? device.installmentTotal.toLocaleString("ja-JP") : "-"} <span className="text-[16.8px]">円</span></span>
+                      <span className="text-[22.8px] tabular-nums">{result.installmentTotal != null ? result.installmentTotal.toLocaleString("ja-JP") : "-"} <span className="text-[16.8px]">円</span></span>
                     </div>
                     <div className="mt-1.5"><GrayBtn onClick={() => setModal("payment")}>分割支払金入力</GrayBtn></div>
                     <div className="mt-2 flex gap-2">
@@ -340,7 +343,7 @@ function EstimateSimulatorInner({ standalone = false }: { standalone?: boolean }
                       <p className="text-[14.4px]">(ポイント値引き含む)</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-[26.4px] font-bold tabular-nums">{device ? device.netBurden.toLocaleString("ja-JP") : "-"} <span className="text-[16.8px] font-bold">円</span></p>
+                      <p className="text-[26.4px] font-bold tabular-nums">{result.netBurden != null ? result.netBurden.toLocaleString("ja-JP") : "-"} <span className="text-[16.8px] font-bold">円</span></p>
                       {device && device.saving > 0 && <p className="text-[20.4px] font-bold tabular-nums text-red-600">{device.saving.toLocaleString("ja-JP")} <span className="text-[15.6px] font-bold">円 お得</span></p>}
                     </div>
                   </div>
@@ -352,12 +355,12 @@ function EstimateSimulatorInner({ standalone = false }: { standalone?: boolean }
             <div className="grid grid-cols-2 gap-px bg-white/70 text-[#0b4a73]">
               <div className="bg-[#bde3f6] px-3 py-2">
                 <p className="text-[16.8px] font-black">店頭お支払い額</p>
-                <p className="text-right text-red-600"><span className="text-[40.8px] font-bold tabular-nums">{device || input.collection.length > 0 ? ((device?.storeNow ?? 0) + result.collection.storeNow).toLocaleString("ja-JP") : "-"}</span> <span className="text-[19.2px] font-bold">円</span></p>
-                <p className="text-[13.2px] text-slate-900">(初回のみ{device ? yen(device.firstPayment) : "-円"}{device && device.finalPayment ? `/最終回支払金額${yen(device.finalPayment)}` : ""})</p>
+                <p className="text-right text-red-600"><span className="text-[40.8px] font-bold tabular-nums">{device || colOn.length > 0 ? ((device?.storeNow ?? 0) + result.collection.storeNow).toLocaleString("ja-JP") : "-"}</span> <span className="text-[19.2px] font-bold">円</span></p>
+                <p className="text-[13.2px] text-slate-900">(初回のみ{result.firstTotal != null ? yen(result.firstTotal) : "-円"}{device && device.finalPayment ? `/最終回支払金額${yen(device.finalPayment)}` : ""})</p>
               </div>
               <div className="bg-[#bde3f6] px-3 py-2">
                 <p className="text-[16.8px] font-black">{device && device.count > 1 ? `2〜${device.count - (device.finalPayment ? 1 : 0)}回のお支払い額` : "月々のお支払い額"}</p>
-                <p className="text-right text-red-600"><span className="text-[40.8px] font-bold tabular-nums">{device ? device.monthlyPayment.toLocaleString("ja-JP") : "-"}</span> <span className="text-[19.2px] font-bold">円</span></p>
+                <p className="text-right text-red-600"><span className="text-[40.8px] font-bold tabular-nums">{result.monthlyDevice != null ? result.monthlyDevice.toLocaleString("ja-JP") : "-"}</span> <span className="text-[19.2px] font-bold">円</span></p>
               </div>
             </div>
           </section>
@@ -520,12 +523,16 @@ function EstimateSimulatorInner({ standalone = false }: { standalone?: boolean }
                   <p className="text-[14.4px] text-slate-500">商品が選ばれていません。「追加/変更」から選びます。</p>
                 ) : (
                   <ul className="space-y-1.5">
-                    {input.collection.map((c) => (
-                      <li key={c.id} className="flex items-start justify-between gap-2 leading-tight">
-                        <span className="min-w-0 text-[15.6px]">{c.name}</span>
-                        <span className="shrink-0 tabular-nums">{yen(c.price)}</span>
-                      </li>
-                    ))}
+                    {input.collection.map((c) => {
+                      const off = input.offIds.includes(`col:${c.id}`);
+                      return (
+                        <li key={c.id} className={`flex items-start gap-2 leading-tight ${off ? "text-slate-400" : ""}`}>
+                          <button type="button" aria-label={off ? "金額に入れる" : "金額から外す"} onClick={() => toggleOff(`col:${c.id}`)} className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded text-[18px] ${off ? "border-2 border-slate-400 bg-white" : "bg-[#0a9b5c] text-white"}`}>{off ? "" : "✓"}</button>
+                          <span className="min-w-0 flex-1 text-[15.6px]">{c.name}</span>
+                          <span className="shrink-0 tabular-nums">{yen(c.price)}</span>
+                        </li>
+                      );
+                    })}
                   </ul>
                 )}
               </div>
@@ -533,8 +540,8 @@ function EstimateSimulatorInner({ standalone = false }: { standalone?: boolean }
                 <Select value={String(input.collectionCount)} onChange={(v) => patch({ collectionCount: Number(v) })} className="mt-2 w-32 !py-2">
                   {COLLECTION_COUNTS.map((n) => <option key={n} value={n}>{n === 0 ? "一括" : `${n}回`}</option>)}
                 </Select>
-                <div className="mt-2 flex items-center justify-between text-[16.8px]"><span>{input.collectionCount === 0 ? "店頭でお支払い" : "月々のお支払い額"}</span><span className="text-[24px] font-bold text-red-600">{input.collection.length === 0 ? "- 円" : yen(input.collectionCount === 0 ? result.collection.storeNow : result.collection.monthly)}</span></div>
-                <p className="text-right text-[14.4px]">{input.collectionCount === 0 ? `(合計${input.collection.length === 0 ? "-円" : yen(result.collection.total)})` : `(初回のみ${input.collection.length === 0 ? "-円" : yen(result.collection.first)})`}</p>
+                <div className="mt-2 flex items-center justify-between text-[16.8px]"><span>{input.collectionCount === 0 ? "店頭でお支払い" : "月々のお支払い額"}</span><span className="text-[24px] font-bold text-red-600">{colOn.length === 0 ? "- 円" : yen(input.collectionCount === 0 ? result.collection.storeNow : result.collection.monthly)}</span></div>
+                <p className="text-right text-[14.4px]">{input.collectionCount === 0 ? `(合計${colOn.length === 0 ? "-円" : yen(result.collection.total)})` : `(初回のみ${colOn.length === 0 ? "-円" : yen(result.collection.first)})`}</p>
               </div>
             </div>
             <div className="bg-[#f7d6d6] px-3 py-2.5">
@@ -700,7 +707,7 @@ function EstimateSimulatorInner({ standalone = false }: { standalone?: boolean }
       )}
 
       {modal === "collection" && (
-        <CollectionModal deviceName={input.deviceName} selected={input.collection} onChange={(collection) => patch({ collection })} onClose={() => setModal(null)} />
+        <CollectionModal deviceName={input.deviceName} selected={input.collection} onChange={(collection) => patch({ collection, offIds: input.offIds.filter((k) => !k.startsWith("col:") || collection.some((c) => c.id === Number(k.slice(4)))) })} onClose={() => setModal(null)} />
       )}
 
       {modal === "campaign" && (

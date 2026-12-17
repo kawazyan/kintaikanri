@@ -164,6 +164,14 @@ export type EstimateResult = {
   monthlyTotal: number | null;
   /** +1collection の合計・支払い */
   collection: CollectionResult;
+  /** 分割支払金(端末+、+1collectionを24回/48回払いにした分)。端末も商品の分割もなければ null */
+  installmentTotal: number | null;
+  /** 実質負担金(端末+、+1collectionの分割分)。同上 */
+  netBurden: number | null;
+  /** 青いフッターの「初回のみ」(端末+、+1collectionの分割分)。端末も商品の分割もなければ null */
+  firstTotal: number | null;
+  /** 青いフッターの「2〜N回のお支払い額」(端末+、+1collectionの分割分)。同上 */
+  monthlyDevice: number | null;
 };
 
 export function calcEstimate(input: EstimateInput): EstimateResult {
@@ -171,7 +179,21 @@ export function calcEstimate(input: EstimateInput): EstimateResult {
   const usage = calcUsage(input);
   const collection = calcCollection(input.collection, input.collectionCount);
   const monthlyTotal = usage.net == null ? null : usage.net + (device?.monthlyPayment ?? 0) + collection.monthly;
-  return { device, usage, contractFee: CONTRACT_FEE, monthlyTotal, collection };
+  // +1collection を24回/48回払いにした分は、分割支払金・実質負担金に足す(一括は店頭払いなので足さない)
+  const split = collection.count > 1 && input.collection.length > 0;
+  const colTotal = split ? collection.total : 0;
+  const any = device != null || split;
+  return {
+    device,
+    usage,
+    contractFee: CONTRACT_FEE,
+    monthlyTotal,
+    collection,
+    installmentTotal: any ? (device?.installmentTotal ?? 0) + colTotal : null,
+    netBurden: any ? (device?.netBurden ?? 0) + colTotal : null,
+    firstTotal: any ? (device?.firstPayment ?? 0) + (split ? collection.first : 0) : null,
+    monthlyDevice: any ? (device?.monthlyPayment ?? 0) + (split ? collection.monthly : 0) : null,
+  };
 }
 
 export function newEstimateInput(): EstimateInput {
