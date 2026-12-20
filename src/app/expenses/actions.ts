@@ -57,7 +57,7 @@ function parseLine(raw: Record<string, unknown>, presets: { id: string; label: s
     if (!p) return `交通種別${n}の登録区間が見つかりません。選び直してください。`;
     if (AMOUNT_ONLY.has(p.transportType)) tripType = null;
     const amount = p.oneWayAmount * tripMultiplier(tripType);
-    if (receiptRequired("TRAVEL", p.transportType) && !receiptImage) return `交通種別${n}（${p.label}）は領収書の写真が必要です。添付しないと申請できません。`;
+    // 登録済みの区間は金額が決まっているので領収書は不要(付けた場合は保存する)
     return { transportType: p.transportType, itemLabel: p.label, tripType, distanceKm: null, oneWayAmount: p.oneWayAmount, amount, receiptImage };
   }
   const transportType = choice;

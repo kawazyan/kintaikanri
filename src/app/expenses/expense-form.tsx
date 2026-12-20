@@ -111,7 +111,8 @@ export function ExpenseForm(props: {
     else if (type === "NONE" || !type) total = 0;
     else if (AMOUNT_ONLY.has(type)) total = Number(l.oneWay) || 0;
     else total = (Number(l.oneWay) || 0) * mult;
-    return { preset, type, mult, kmLocked, kmValue, total, needReceipt: RECEIPT_REQUIRED.has(type) };
+    // 登録済みの区間は金額が決まっているので領収書は不要
+    return { preset, type, mult, kmLocked, kmValue, total, needReceipt: !preset && RECEIPT_REQUIRED.has(type) };
   };
 
   const total = useMemo(() => {
@@ -291,7 +292,7 @@ export function ExpenseForm(props: {
                 {r.preset && (
                   <p className="rounded-xl bg-slate-50 px-3 py-2 text-xs font-bold text-slate-600">
                     登録の金額で自動計算します：片道¥{r.preset.oneWayAmount.toLocaleString()}
-                    {AMOUNT_ONLY.has(r.type) ? "" : ` × ${r.mult === 2 ? "往復2" : "片道1"}`} ＝ ¥{r.total.toLocaleString()}
+                    {AMOUNT_ONLY.has(r.type) ? "" : ` × ${r.mult === 2 ? "往復2" : "片道1"}`} ＝ ¥{r.total.toLocaleString()}・領収書は不要です
                   </p>
                 )}
 
