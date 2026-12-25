@@ -71,7 +71,18 @@ export async function setAdminCookie() {
   });
 }
 
+// 電子契約の試用(このブランチの確認用URL・デモ)だけ、管理画面をログイン不要にする。
+// 本番(VERCEL_ENV=production)や DEMO_MODE でない環境では必ずパスワードが必要。
+function isOpenTrial() {
+  return (
+    process.env.VERCEL_ENV === "preview" &&
+    process.env.DEMO_MODE === "1" &&
+    process.env.VERCEL_GIT_COMMIT_REF === "claude/joyxseed-esign"
+  );
+}
+
 export async function isAdmin(): Promise<boolean> {
+  if (isOpenTrial()) return true;
   const store = await cookies();
   const payload = await verify<{ admin: boolean }>(
     store.get(ADMIN_COOKIE)?.value
