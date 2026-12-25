@@ -1162,3 +1162,79 @@ model ExpensePreset {
   updatedAt DateTime @updatedAt
   @@index([staffId])
 }
+
+// ---- 電子契約 ----
+// すべての取引先・契約は法人(ContractCompany)ごとに分ける。画面・APIは必ず companyId で絞り込む。
+model ContractCompany {
+  id           String            @id @default(cuid())
+  name         String
+  loginId      String            @unique
+  passwordHash String
+  sealPng      Bytes?
+  failedLogins Int               @default(0)
+  lockedUntil  DateTime?
+  createdAt    DateTime          @default(now())
+  partners     ContractPartner[]
+  contracts    Contract[]
+}
+
+model ContractPartner {
+  id        String          @id @default(cuid())
+  companyId String
+  name      String
+  email     String?
+  createdAt DateTime        @default(now())
+  company   ContractCompany @relation(fields: [companyId], references: [id])
+  contracts Contract[]
+
+  @@unique([companyId, name])
+}
+
+enum ContractStatus {
+  DRAFT
+  SENT
+  SIGNED
+  MANUAL
+  CANCELED
+}
+
+model Contract {
+  id            String          @id @default(cuid())
+  companyId     String
+  partnerId     String
+  title         String
+  status        ContractStatus  @default(DRAFT)
+  originalPdf   Bytes
+  originalHash  String
+  signedPdf     Bytes?
+  fields        Json?
+  ownSealPng    Bytes?
+  token         String?         @unique
+  codeHash      String?
+  codeExpiresAt DateTime?
+  codeAttempts  Int             @default(0)
+  codeSentAt    DateTime?
+  signerName    String?
+  sentAt        DateTime?
+  signedAt      DateTime?
+  signedOn      String? // 紙で結んだ過去の契約の締結日(YYYY-MM-DD)
+  createdAt     DateTime        @default(now())
+  company       ContractCompany @relation(fields: [companyId], references: [id])
+  partner       ContractPartner @relation(fields: [partnerId], references: [id])
+  events        ContractEvent[]
+
+  @@index([companyId, partnerId])
+}
+
+model ContractEvent {
+  id         String   @id @default(cuid())
+  contractId String
+  action     String
+  detail     String?
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  contract   Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@index([contractId])
+}

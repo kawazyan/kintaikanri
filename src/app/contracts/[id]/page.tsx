@@ -1,0 +1,39 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { prisma } from "@/lib/prisma";
+import { STATUS_LABEL, requireCompany } from "@/lib/esign";
+import { isDemoMode } from "@/lib/demo";
+import { EsignShell, badge, card, jstTime, secondary } from "@/components/esign/shell";
+import { PdfView } from "@/components/esign/pdf-view";
+import { cancelContract, sendContract } from "../actions";
+import { Prepare } from "./prepare";
+
+export default async function ContractPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
+  const company = await requireCompany();
+  const { id } = await params;
+  const { error } = await searchParams;
+  const c = await prisma.contract.findFirst({ where: { id, companyId: company.id }, include: { partner: true, events: { orderBy: { createdAt: "asc" } } } });
+  if (!c) notFound();
+  const src = `/contracts/${c.id}/file`;
+  return (
+    <EsignShell sub="契約書管理" title={c.title}>
+      <Link href="/contracts" className="text-sm text-slate-500">‹ 契約書一覧へ</Link>
+      <div className={`${card} flex items-center justify-between`}><b>{c.partner.name}</b><span className={badge(c.status)}>{STATUS_LABEL[c.status]}</span></div>
+      {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error === "mail" ? "メールを送れませんでした。メールの設定を確認してください。" : "3つの欄の位置と、自社の印影を指定してください。"}</p>}
+      {c.status === "DRAFT" ? (
+        <Prepare src={src} companyName={company.name} savedSeal={company.sealPng ? `data:image/png;base64,${Buffer.from(company.sealPng).toString("base64")}` : undefined} action={sendContract.bind(null, c.id)} />
+      ) : (
+        <>
+          {c.status === "SENT" && isDemoMode() && c.token && <Link href={`/sign/${c.token}`} className={secondary}>お試し：取引先の画面を開く</Link>}
+          <a href={src} className={secondary}>PDFを開く・保存する</a>
+          <PdfView src={src} />
+        </>
+      )}
+      <div className={card}>
+        <b>操作の記録</b>
+        {c.events.map((e) => <p key={e.id} className="text-sm text-slate-600">{jstTime(e.createdAt)}　{e.action}</p>)}
+      </div>
+      {(c.status === "DRAFT" || c.status === "SENT") && <form action={cancelContract.bind(null, c.id)}><button className="text-sm font-bold text-red-700 underline">この契約書を取り消す</button></form>}
+    </EsignShell>
+  );
+}

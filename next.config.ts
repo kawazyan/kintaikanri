@@ -18,6 +18,7 @@ const nextConfig: NextConfig = {
   // 実行時パスでフォント・画像ファイルを読むため、デプロイ時に確実に含める。
   outputFileTracingIncludes: {
     "/invoice/\\[id\\]/pdf": ["./src/assets/fonts/**/*", "./src/assets/invoice/**/*"],
+    "/sign/\\[token\\]": ["./src/assets/fonts/**/*"],
   },
 };
 
