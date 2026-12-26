@@ -9,7 +9,7 @@ import { logEvent, newToken, pngFromDataUrl, setCompanySession, sha256 } from "@
 import { emailList, parseFields, partyOf, type Party } from "@/lib/esign-fields";
 import { appendRecord, stamp } from "@/lib/esign-pdf";
 import { OWN_INFO_ACTION, ownCompany, type OwnInfo } from "@/lib/esign-own";
-import { findTemplate } from "@/lib/esign-templates";
+import { findTemplate, payError } from "@/lib/esign-templates";
 import { renderOwnBlock, renderTemplate } from "@/lib/esign-template-pdf";
 import { sendMailStrict } from "@/lib/mail";
 import { isDemoMode } from "@/lib/demo";
@@ -22,7 +22,7 @@ const readOwn = (formData: FormData, name: string): OwnInfo => {
   return { name, postalCode: get("postalCode"), address: get("address"), phone: get("phone"), representative: get("representative") };
 };
 
-export type IssueState = { error: string } | null;
+export type IssueState = { error?: string; preview?: string } | null;
 
 // 署名捺印の依頼を送る(自社の印は、承認するときに付ける)。
 // 相手の情報は、こちらで入力するか、相手に入力してもらうかを選べる。
@@ -36,7 +36,9 @@ export async function issueRequest(_: IssueState, formData: FormData): Promise<I
   const info = { contactName: get("contactName"), contactPhone: get("contactPhone", 20), name: get("name", 80), representative: get("representative", 60), postalCode: get("postalCode", 10), address: get("address", 120), phone: get("phone", 20) };
   const party: Party = byPartner ? { contactName: "", contactPhone: "", name: "", representative: "", postalCode: "", address: "", phone: "", emails } : { ...info, emails };
   const values = Object.fromEntries(t.inputs.map((i) => [i.name, get(`v_${i.name}`, 1000)]));
-  if (!emails.length || (!byPartner && Object.values(info).some((v) => !v)) || Object.values(values).some((v) => !v)) return { error: "入力もれがあります。" };
+  if (!emails.length || (!byPartner && Object.values(info).some((v) => !v)) || t.inputs.some((i) => !i.optional && !values[i.name])) return { error: "入力もれがあります。" };
+  const wrongDay = payError(values);
+  if (wrongDay) return { error: wrongDay };
   if (emails.some((e) => !/^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(e))) return { error: "メールアドレスの形を確認してください。" };
 
   const company = await ownCompany();
@@ -46,6 +48,8 @@ export async function issueRequest(_: IssueState, formData: FormData): Promise<I
   const { pdf, fields } = byPartner
     ? await renderTemplate(t, values, company.name, "（先方の法人名）", "")
     : await renderTemplate(t, values, company.name, party.name, `〒${party.postalCode}\n${party.address}\n電話 ${party.phone}`, party.representative);
+  // プレビューは保存も送付もしない
+  if (formData.get("intent") === "preview") return { preview: `data:application/pdf;base64,${Buffer.from(pdf).toString("base64")}` };
   const token = newToken();
   if (!isDemoMode()) {
     const base = process.env.NEXT_PUBLIC_APP_URL;

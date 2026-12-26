@@ -28,11 +28,13 @@ export default async function TemplatePage({ params, searchParams }: { params: P
         </label>
         <datalist id="partners">{partners.map((p) => <option key={p.id} value={p.name} />)}</datalist>
         <label className="block text-sm font-bold">送付先メール<input name="email" type="email" defaultValue={chosen?.email ?? ""} required className={input} /></label>
-        {t.inputs.map((i) => (
+        {t.inputs.map((i) => i.fixed ? <input key={i.name} type="hidden" name={`v_${i.name}`} value={i.value} /> : (
           <label key={i.name} className="block text-sm font-bold">{i.label}
-            {i.type === "textarea"
-              ? <textarea name={`v_${i.name}`} defaultValue={i.value} required rows={3} className={input} />
-              : <input name={`v_${i.name}`} type={i.type ?? "text"} defaultValue={i.type === "date" ? today : i.value} required className={input} />}
+            {i.options
+              ? <select name={`v_${i.name}`} defaultValue={i.value} className={input}>{i.options.map((o) => <option key={o}>{o}</option>)}</select>
+              : i.type === "textarea"
+              ? <textarea name={`v_${i.name}`} defaultValue={i.value} required={!i.optional} rows={3} className={input} />
+              : <input name={`v_${i.name}`} type={i.type ?? "text"} defaultValue={i.type === "date" ? today : i.value} required={!i.optional} className={input} />}
           </label>
         ))}
         <b className="block text-sm">自社の印影</b>

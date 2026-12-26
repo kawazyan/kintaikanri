@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
+import { PdfView } from "@/components/esign/pdf-view";
 import { card, input, primary, secondary } from "@/components/esign/shell";
 import type { Template } from "@/lib/esign-templates";
 import { issueRequest } from "./actions";
@@ -18,8 +19,21 @@ export function IssueForm({ templates, today, own }: { templates: Template[]; to
   const t = templates.find((x) => x.key === key)!;
   const bind = (name: string, initial = "") => ({ name, value: v[name] ?? initial, onChange: (e: { target: { value: string } }) => setV({ ...v, [name]: e.target.value }), required: true, className: input });
   const label = "block text-sm font-bold";
+  // 入力を変えたら、前のプレビューは消す(見た内容と違うものを送らないように)
+  const [stale, setStale] = useState(true);
+  const preview = stale ? undefined : state?.preview;
   return (
-    <form action={action} className={`${card} space-y-3`}>
+    <form
+      className={`${card} space-y-3`}
+      onChange={() => setStale(true)}
+      onSubmit={(e) => {
+        // 送ったあとも入力した内容が残るように、自分で送る
+        e.preventDefault();
+        const data = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
+        setStale(false);
+        startTransition(() => action(data));
+      }}
+    >
       <b>新しく発行する</b>
       <label className={label}>契約書の種類
         <select name="template" value={key} onChange={(e) => setKey(e.target.value)} className={input}>
@@ -30,8 +44,8 @@ export function IssueForm({ templates, today, own }: { templates: Template[]; to
       <b className="block border-t border-slate-200 pt-3 text-base">先方（契約する相手）の情報</b>
       <input type="hidden" name="mode" value={mode} />
       <div className="flex gap-2">
-        <button type="button" aria-pressed={mode === "own"} onClick={() => setMode("own")} className={tab("own")}>こちらで入力する</button>
-        <button type="button" aria-pressed={mode === "partner"} onClick={() => setMode("partner")} className={tab("partner")}>相手に入力してもらう</button>
+        <button type="button" aria-pressed={mode === "own"} onClick={() => { setMode("own"); setStale(true); }} className={tab("own")}>こちらで入力する</button>
+        <button type="button" aria-pressed={mode === "partner"} onClick={() => { setMode("partner"); setStale(true); }} className={tab("partner")}>相手に入力してもらう</button>
       </div>
       {mode === "own" ? (
         <>
@@ -54,15 +68,24 @@ export function IssueForm({ templates, today, own }: { templates: Template[]; to
         {emails.length < 10 && <button type="button" onClick={() => setEmails([...emails, ""])} className={secondary}>＋ メールアドレスを追加</button>}
       </div>
       <b className="block border-t border-slate-200 pt-3 text-sm">契約の内容</b>
-      {t.inputs.map((i) => (
+      {t.inputs.map((i) => i.fixed ? <input key={`${t.key}-${i.name}`} type="hidden" name={`v_${i.name}`} value={i.value} /> : (
         <label key={`${t.key}-${i.name}`} className={label}>{i.label}
-          {i.type === "textarea"
-            ? <textarea rows={3} {...bind(`v_${i.name}`, i.value)} />
-            : <input type={i.type ?? "text"} {...bind(`v_${i.name}`, i.type === "date" ? today : i.value)} />}
+          {i.options
+            ? <select {...bind(`v_${i.name}`, i.value)}>{i.options.map((o) => <option key={o}>{o}</option>)}</select>
+            : i.type === "textarea"
+            ? <textarea rows={3} {...bind(`v_${i.name}`, i.value)} required={!i.optional} />
+            : <input type={i.type ?? "text"} {...bind(`v_${i.name}`, i.type === "date" ? today : i.value)} required={!i.optional} />}
         </label>
       ))}
       {state?.error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{state.error}</p>}
-      <button type="submit" disabled={pending} className={primary}>{pending ? "送っています…" : "捺印依頼メールを送る"}</button>
+      <button type="submit" name="intent" value="preview" disabled={pending} className={secondary}>{pending ? "処理中…" : "プレビュー"}</button>
+      {preview && (
+        <div className="space-y-2 rounded-xl border-2 border-dashed border-slate-400 p-2">
+          <b className="block text-sm">プレビュー（まだ送っていません）</b>
+          <PdfView key={preview} src={preview} />
+        </div>
+      )}
+      <button type="submit" name="intent" value="send" disabled={pending} className={primary}>{pending ? "処理中…" : preview ? "この内容で捺印依頼メールを送る" : "捺印依頼メールを送る"}</button>
     </form>
   );
 }

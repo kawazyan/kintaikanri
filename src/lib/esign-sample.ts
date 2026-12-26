@@ -26,7 +26,7 @@ export async function seedSamples(companyId: string, companyName: string) {
   for (const [i, client] of (clients.length ? clients : FALLBACK).entries()) {
     const d = { ...SAMPLES[i], partner: client.name, email: client.invoiceEmails?.split(",")[0].trim() || "sample@example.invalid" };
     if (await prisma.contractPartner.findUnique({ where: { companyId_name: { companyId, name: d.partner } } })) continue;
-    const { pdf, fields } = await renderTemplate(t, { work: d.work, fee: d.fee, pay: "業務を行った月の翌月末日", start: d.start, court: "仙台地方裁判所" }, companyName, d.partner);
+    const { pdf, fields } = await renderTemplate(t, { work: d.work, fee: d.fee, close: "末日", payMonth: "翌月", payDay: "末日", start: d.start, court: "仙台地方裁判所" }, companyName, d.partner);
     const stamped = await stamp(pdf, fields, { ownSeal: seal, partnerSign: sign, partnerSeal: seal });
     const signedPdf = await appendRecord(stamped, [["注意", "これは画面確認用のダミーの契約書です。実際には締結していません。"], ["契約書", t.title], ["甲", companyName], ["乙", d.partner]]);
     const partner = await prisma.contractPartner.create({ data: { companyId, name: d.partner, email: d.email } });

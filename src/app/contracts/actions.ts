@@ -7,7 +7,7 @@ import { parseFields, type Fields } from "@/lib/esign-fields";
 import { stamp, toPdf } from "@/lib/esign-pdf";
 import { sendMailStrict } from "@/lib/mail";
 import { isDemoMode } from "@/lib/demo";
-import { findTemplate } from "@/lib/esign-templates";
+import { findTemplate, payError } from "@/lib/esign-templates";
 import { renderTemplate } from "@/lib/esign-template-pdf";
 import { seedSamples } from "@/lib/esign-sample";
 
@@ -116,7 +116,7 @@ export async function issueFromTemplate(key: string, formData: FormData) {
   const values = Object.fromEntries(t.inputs.map((i) => [i.name, String(formData.get(`v_${i.name}`) ?? "").trim().slice(0, 1000)]));
   const send = formData.get("intent") === "send";
   const seal = pngFromDataUrl(formData.get("seal"));
-  if (!partnerName || !email || Object.values(values).some((v) => !v)) redirect(back + "input");
+  if (!partnerName || !email || t.inputs.some((i) => !i.optional && !values[i.name]) || payError(values)) redirect(back + "input");
   if (send && !seal) redirect(back + "seal");
   const { pdf, fields } = await renderTemplate(t, values, company.name, partnerName);
   const partner = await prisma.contractPartner.upsert({

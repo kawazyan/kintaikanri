@@ -1,6 +1,6 @@
 // 契約書のひな形。一般的な内容のたたき台で、専門家の確認は受けていない。
 // {項目名} は入力値に、【】は入力がないときの表示になる。
-export type TemplateInput = { name: string; label: string; value?: string; type?: "text" | "date" | "textarea" };
+export type TemplateInput = { name: string; label: string; value?: string; type?: "text" | "date" | "textarea"; options?: string[]; optional?: boolean; blank?: string; fixed?: boolean }; // blank=空欄のときの本文、fixed=画面に出さず初期値のまま
 export type Template = {
   key: string;
   title: string;
@@ -19,17 +19,28 @@ const COMMON: [string, string][] = [
 ];
 const SECRET: [string, string] = ["秘密保持", "甲及び乙は、本契約に関して知り得た相手方の秘密情報及び個人情報を、相手方の事前の承諾なく第三者に開示・漏えいせず、本契約の目的以外に使用しない。この義務は本契約終了後も3年間存続する。"];
 
+const DAYS = [...Array.from({ length: 30 }, (_, i) => `${i + 1}日`), "末日"];
+// 当月払いで、支払日が締め日以前になる組み合わせは使えない
+export const payError = (v: Record<string, string>) =>
+  v.payMonth === "当月" && DAYS.indexOf(v.payDay) <= DAYS.indexOf(v.close) ? "当月払いの支払日は、締め日より後の日にしてください。" : null;
 const start: TemplateInput = { name: "start", label: "開始日", type: "date" };
-const court: TemplateInput = { name: "court", label: "管轄裁判所", value: "甲の本店所在地を管轄する地方裁判所" };
+const court: TemplateInput = { name: "court", label: "管轄裁判所", value: "甲の本店所在地を管轄する地方裁判所", fixed: true };
 const term: [string, string] = ["有効期間", "本契約の有効期間は{start}から1年間とする。期間満了の1か月前までにいずれからも書面又は電子的方法による申出がないときは、同一条件で1年間更新し、以後も同様とする。"];
 
 export const TEMPLATES: Template[] = [
   {
     key: "outsourcing", title: "業務委託基本契約書", note: "仕事を外部に任せる・引き受けるとき", parties: ["委託者", "受託者"],
-    inputs: [{ name: "work", label: "委託する業務", type: "textarea" }, { name: "fee", label: "委託料(例：月額300,000円・税別)" }, { name: "pay", label: "支払期日", value: "業務を行った月の翌月末日" }, start, court],
+    inputs: [
+      { name: "work", label: "委託する業務（任意）", type: "textarea", optional: true, blank: "甲乙が別途合意する業務" },
+      { name: "fee", label: "委託料（任意）　例：月額300,000円・税別", optional: true, blank: "甲乙が別途書面又は電子的方法で合意する額" },
+      { name: "close", label: "締め日", options: DAYS, value: "末日" },
+      { name: "payMonth", label: "支払月", options: ["当月", "翌月", "翌々月"], value: "翌月" },
+      { name: "payDay", label: "支払日", options: DAYS, value: "末日" },
+      start, court,
+    ],
     sections: [
       ["目的", "甲は次の業務(以下「本業務」という)を乙に委託し、乙はこれを受託する。\n{work}"],
-      ["委託料及び支払", "本業務の委託料は{fee}とし、甲は{pay}までに乙の指定する口座へ振り込んで支払う。振込手数料は甲の負担とする。"],
+      ["委託料及び支払", "本業務の委託料は{fee}とする。甲は毎月{close}締めで、締め日の属する月の{payMonth}{payDay}までに、乙の指定する口座へ振り込んで支払う。振込手数料は甲の負担とする。"],
       ["業務の遂行", "乙は善良な管理者の注意をもって本業務を行う。甲の事前の承諾がない限り、本業務を第三者に再委託しない。"],
       ["報告", "乙は甲の求めに応じて、本業務の遂行状況を報告する。"],
       ["成果物の権利", "本業務により生じた成果物の著作権(著作権法第27条及び第28条の権利を含む)は、委託料の支払をもって甲に移転する。乙は著作者人格権を行使しない。"],
@@ -117,5 +128,5 @@ export const findTemplate = (key: string) => TEMPLATES.find((t) => t.key === key
 export const jpDate = (s: string) => (/^\d{4}-\d{2}-\d{2}$/.test(s) ? `${s.slice(0, 4)}年${Number(s.slice(5, 7))}月${Number(s.slice(8))}日` : s);
 
 export function fillSections(t: Template, values: Record<string, string>): [string, string][] {
-  return t.sections.map(([h, body]) => [h, body.replace(/\{(\w+)\}/g, (_, k: string) => jpDate(values[k] ?? "") || "【　　　】")]);
+  return t.sections.map(([h, body]) => [h, body.replace(/\{(\w+)\}/g, (_, k: string) => jpDate(values[k] ?? "") || t.inputs.find((i) => i.name === k)?.blank || "【　　　】")]);
 }
