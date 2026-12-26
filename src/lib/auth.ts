@@ -71,13 +71,15 @@ export async function setAdminCookie() {
   });
 }
 
-// 電子契約の試用(このブランチの確認用URL・デモ)だけ、管理画面をログイン不要にする。
-// 本番(VERCEL_ENV=production)や DEMO_MODE でない環境では必ずパスワードが必要。
+// JOYXSEEDのデモ(本番と確認用URL)は、管理画面をログイン不要にする(本人の指示)。
+// DEMO_MODE かつ joyxseed のデータのときだけ。K.Jの本番や他の環境では必ずパスワードが必要。
+// 実際の取引先の情報を入れる前に、この関数を外すこと。
 function isOpenTrial() {
+  if (process.env.DEMO_MODE !== "1" || process.env.DB_SCHEMA !== "joyxseed") return false;
+  const ref = process.env.VERCEL_GIT_COMMIT_REF;
   return (
-    process.env.VERCEL_ENV === "preview" &&
-    process.env.DEMO_MODE === "1" &&
-    process.env.VERCEL_GIT_COMMIT_REF === "claude/joyxseed-esign"
+    (process.env.VERCEL_ENV === "production" && ref === "claude/joyxseed-demo") ||
+    (process.env.VERCEL_ENV === "preview" && ref === "claude/joyxseed-esign")
   );
 }
 
