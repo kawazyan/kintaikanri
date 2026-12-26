@@ -4,9 +4,10 @@ import { prisma } from "@/lib/prisma";
 import { STATUS_LABEL, requireCompany } from "@/lib/esign";
 import { EsignShell, badge, card, jstDate, primary, secondary } from "@/components/esign/shell";
 
-export default async function PartnerPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function PartnerPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ signed?: string }> }) {
   const company = await requireCompany();
   const { id } = await params;
+  const signedOnly = (await searchParams).signed === "1";
   const p = await prisma.contractPartner.findFirst({
     where: { id, companyId: company.id },
     include: { contracts: { orderBy: { createdAt: "desc" }, select: { id: true, title: true, status: true, sentAt: true, signedAt: true, signedOn: true, createdAt: true } } },
@@ -15,7 +16,8 @@ export default async function PartnerPage({ params }: { params: Promise<{ id: st
   return (
     <EsignShell sub="取引先と契約書" title={p.name}>
       <Link href="/contracts/partners" className="text-sm text-slate-500">‹ 取引先一覧へ</Link>
-      {p.contracts.map((c) => (
+      {signedOnly && <p className="text-sm font-bold">締結済契約書</p>}
+      {p.contracts.filter((c) => !signedOnly || c.status === "SIGNED" || c.status === "MANUAL").map((c) => (
         <Link key={c.id} href={`/contracts/${c.id}`} className={`${card} flex items-center justify-between gap-2`}>
           <span><b>{c.title}</b>
             <span className="block text-sm text-slate-500">
