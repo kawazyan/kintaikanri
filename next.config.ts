@@ -22,6 +22,7 @@ const nextConfig: NextConfig = {
     "/contracts/**": ["./src/assets/fonts/**/*"],
     "/contracts/*": ["./src/assets/fonts/**/*"],
     "/admin/contract-companies": ["./src/assets/fonts/**/*"],
+    "/admin/clients": ["./src/assets/fonts/**/*"],
   },
 };
 

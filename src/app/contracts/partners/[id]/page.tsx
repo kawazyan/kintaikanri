@@ -17,6 +17,7 @@ export default async function PartnerPage({ params, searchParams }: { params: Pr
     <EsignShell sub="取引先と契約書" title={p.name}>
       <Link href="/contracts/partners" className="text-sm text-slate-500">‹ 取引先一覧へ</Link>
       {signedOnly && <p className="text-sm font-bold">締結済契約書</p>}
+      {signedOnly && !p.contracts.some((c) => c.status === "SIGNED" || c.status === "MANUAL") && <p className="text-sm text-slate-500">締結済の契約書はまだありません。</p>}
       {p.contracts.filter((c) => !signedOnly || c.status === "SIGNED" || c.status === "MANUAL").map((c) => (
         <Link key={c.id} href={`/contracts/${c.id}`} className={`${card} flex items-center justify-between gap-2`}>
           <span><b>{c.title}</b>
