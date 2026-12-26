@@ -58,7 +58,7 @@ export async function renderTemplate(t: Template, values: Record<string, string>
 
 // 承認のときに、甲の記名欄の下へ自社の住所などを書き足す(相手が署名した本文は変えない)
 export async function renderOwnBlock(pdf: Uint8Array, pageIndex: number, own: { postalCode: string; address: string; phone: string; representative: string }) {
-  const lines = [`〒${own.postalCode} ${own.address}`, `電話 ${own.phone}`, own.representative && `代表者 ${own.representative}`].filter(Boolean).join("\n");
+  const lines = [`〒${own.postalCode} ${own.address}`, `電話 ${own.phone}`, own.representative].filter(Boolean).join("\n");
   const block = await renderToBuffer(
     <Document>
       <Page size="A4" style={s.page}>

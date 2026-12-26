@@ -8,12 +8,17 @@ import type { OwnInfo } from "@/lib/esign-own";
 
 const LABELS: [keyof OwnInfo, string][] = [["name", "法人名"], ["representative", "代表者名（任意）"], ["postalCode", "郵便番号"], ["address", "住所"], ["phone", "電話番号"]];
 
+// 自社の法人名は変更不可(グレー表示)
+function FixedName({ name }: { name: string }) {
+  return <label className="block text-sm font-bold">自社の法人名（変更不可）<input value={name} disabled className={`${input} !bg-slate-200 !text-slate-500`} /></label>;
+}
+
 function Summary({ v }: { v: OwnInfo }) {
   const none = <span className="font-bold text-red-700">未入力</span>;
   return (
     <div className="min-w-0 text-sm">
       <p className="font-black">{v.name}</p>
-      {v.representative && <p>代表者：{v.representative}</p>}
+      {v.representative && <p>{v.representative}</p>}
       <p>〒{v.postalCode || none}</p>
       <p>{v.address || <>住所：{none}</>}</p>
       <p>電話：{v.phone || none}</p>
@@ -29,7 +34,8 @@ export function OwnForIssue({ initial }: { initial: OwnInfo }) {
     <div className="space-y-2 rounded-xl border-2 border-[#14294a] p-3">
       <b className="block text-sm">自社（甲・ジョイシード側）</b>
       <Summary v={v} />
-      {LABELS.map(([k, label]) => edit
+      {edit && <FixedName name={v.name} />}
+      {LABELS.filter(([k]) => k !== "name").map(([k, label]) => edit
         ? <label key={k} className="block text-sm font-bold">自社の{label}<input name={`own_${k}`} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} className={input} /></label>
         : <input key={k} type="hidden" name={`own_${k}`} value={v[k]} />)}
       <button type="button" onClick={() => setEdit(!edit)} className={secondary}>{edit ? "変更を閉じる" : "自社情報を変更する"}</button>
@@ -54,10 +60,10 @@ export function ApproveForm({ initial, saved, action }: { initial: OwnInfo; save
       </div>
       {edit ? (
         <>
+          <FixedName name={v.name} />
           {LABELS.filter(([k]) => k !== "name").map(([k, label]) => (
             <label key={k} className="block text-sm font-bold">自社の{label}<input name={`own_${k}`} value={v[k]} onChange={(e) => { setV({ ...v, [k]: e.target.value }); setChecked(false); }} className={input} /></label>
           ))}
-          <p className="text-xs text-slate-500">法人名は、相手が署名した本文に入っているため、ここでは変えられません。変える場合は取り消して発行し直してください。</p>
           <b className="block text-sm">自社の印影</b>
           <SealInput name="seal" companyName={v.name} saved={saved} />
         </>

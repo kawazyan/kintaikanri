@@ -19,7 +19,7 @@ const PAGE = "/admin/contract-issue";
 
 const readOwn = (formData: FormData, name: string): OwnInfo => {
   const get = (k: string) => String(formData.get(`own_${k}`) ?? "").trim().slice(0, 120);
-  return { name: get("name") || name, postalCode: get("postalCode"), address: get("address"), phone: get("phone"), representative: get("representative") };
+  return { name, postalCode: get("postalCode"), address: get("address"), phone: get("phone"), representative: get("representative") };
 };
 
 export type IssueState = { error: string } | null;
@@ -38,7 +38,6 @@ export async function issueRequest(_: IssueState, formData: FormData): Promise<I
 
   const company = await ownCompany();
   const own = readOwn(formData, company.name);
-  company.name = own.name;
   const { pdf, fields } = await renderTemplate(t, values, company.name, party.name, `〒${party.postalCode}\n${party.address}`);
   const token = newToken();
   if (!isDemoMode()) {
@@ -59,7 +58,6 @@ export async function issueRequest(_: IssueState, formData: FormData): Promise<I
     data: { companyId: company.id, partnerId: partner.id, title: t.title, originalPdf: pdf, originalHash: sha256(pdf), fields: { ...fields, party }, status: "SENT", token, sentAt: new Date() },
   });
   await logEvent(contract.id, "署名捺印の依頼を送付", emails.join(","));
-  await prisma.contractCompany.update({ where: { id: company.id }, data: { name: own.name } });
   await logEvent(contract.id, OWN_INFO_ACTION, JSON.stringify(own));
   revalidatePath(PAGE);
   redirect(`${PAGE}?sent=${contract.id}`);
@@ -73,7 +71,7 @@ export async function approveContract(id: string, formData: FormData) {
   if (!c || !c.signedPdf) redirect(PAGE);
   const seal = pngFromDataUrl(formData.get("seal"));
   const fields = parseFields(c.fields);
-  const own = { ...readOwn(formData, company.name), name: company.name };
+  const own = readOwn(formData, company.name);
   if (!seal || !fields || !own.postalCode || !own.address || !own.phone) redirect(`${PAGE}?error=seal`);
   const approvedAt = new Date();
   const signed = c.events.find((e) => e.action === "取引先が署名・押印");
