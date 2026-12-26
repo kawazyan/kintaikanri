@@ -4,8 +4,10 @@ import { useActionState, useState } from "react";
 import { card, input, primary, secondary } from "@/components/esign/shell";
 import type { Template } from "@/lib/esign-templates";
 import { issueRequest } from "./actions";
+import { OwnForIssue } from "./own-info";
+import type { OwnInfo } from "@/lib/esign-own";
 
-export function IssueForm({ templates, today }: { templates: Template[]; today: string }) {
+export function IssueForm({ templates, today, own }: { templates: Template[]; today: string; own: OwnInfo }) {
   const [state, action, pending] = useActionState(issueRequest, null);
   const [key, setKey] = useState(templates[0].key);
   // 送信に失敗しても入力が消えないよう、値は画面側で持つ
@@ -22,6 +24,8 @@ export function IssueForm({ templates, today }: { templates: Template[]; today: 
           {templates.map((x) => <option key={x.key} value={x.key}>{x.title}</option>)}
         </select>
       </label>
+      <OwnForIssue initial={own} />
+      <b className="block border-t border-slate-200 pt-3 text-base">先方（契約する相手）の情報</b>
       <label className={label}>担当者名<input {...bind("contactName")} /></label>
       <label className={label}>担当者電話番号<input type="tel" {...bind("contactPhone")} /></label>
       <label className={label}>法人名<input {...bind("name")} /></label>

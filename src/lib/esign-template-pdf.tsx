@@ -55,3 +55,20 @@ export async function renderTemplate(t: Template, values: Record<string, string>
   const fields: Fields = { ownSeal: at(last, 440, 180), partnerSign: at(last, 165, 390), partnerSeal: at(last, 440, 330) };
   return { pdf: new Uint8Array(buf), fields };
 }
+
+// 承認のときに、甲の記名欄の下へ自社の住所などを書き足す(相手が署名した本文は変えない)
+export async function renderOwnBlock(pdf: Uint8Array, pageIndex: number, own: { postalCode: string; address: string; phone: string; representative: string }) {
+  const lines = [`〒${own.postalCode} ${own.address}`, `電話 ${own.phone}`, own.representative && `代表者 ${own.representative}`].filter(Boolean).join("\n");
+  const block = await renderToBuffer(
+    <Document>
+      <Page size="A4" style={s.page}>
+        <Text style={[s.abs, { left: 48, top: 214, fontSize: 8.5, lineHeight: 1.4 }]}>{wrap(lines, 40)}</Text>
+      </Page>
+    </Document>,
+  );
+  const { PDFDocument } = await import("pdf-lib");
+  const doc = await PDFDocument.load(pdf);
+  const [overlay] = await doc.embedPdf(block);
+  doc.getPages()[pageIndex].drawPage(overlay);
+  return new Uint8Array(await doc.save());
+}

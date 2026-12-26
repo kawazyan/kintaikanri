@@ -3,19 +3,19 @@ import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { isDemoMode } from "@/lib/demo";
 import { statusOf } from "@/lib/esign";
-import { ownCompany } from "@/lib/esign-own";
+import { ownCompany, ownInfo } from "@/lib/esign-own";
 import { TEMPLATES } from "@/lib/esign-templates";
-import { SealInput } from "@/components/esign/seal-input";
-import { SubmitButton } from "@/components/submit-button";
-import { badge, card, primary, secondary } from "@/components/esign/shell";
+import { badge, card, secondary } from "@/components/esign/shell";
 import { AdminNav } from "../admin-nav";
 import { approveContract, openContract } from "./actions";
 import { IssueForm } from "./issue-form";
+import { ApproveForm } from "./own-info";
 
 export default async function ContractIssuePage({ searchParams }: { searchParams: Promise<{ sent?: string; approved?: string; error?: string }> }) {
   await requireAdmin();
   const { sent, approved, error } = await searchParams;
   const company = await ownCompany();
+  const own = await ownInfo(company);
   const contracts = await prisma.contract.findMany({
     where: { companyId: company.id, status: { in: ["SENT", "SIGNED", "MANUAL"] } },
     orderBy: { createdAt: "desc" },
@@ -46,19 +46,15 @@ export default async function ContractIssuePage({ searchParams }: { searchParams
         </div>
       )}
       {approved && <p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">締結しました。取引先一覧に反映しています。</p>}
-      {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">自社の印影を指定してください。</p>}
+      {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">自社の印影と、郵便番号・住所・電話番号を入力してください。</p>}
       {waiting.length > 0 && <h2 className="font-black">承認待ち（{waiting.length}件）</h2>}
       {waiting.map((c) => (
         <div key={c.id} className="space-y-2">
           {row(c)}
-          <form action={approveContract.bind(null, c.id)} className={`${card} space-y-2`}>
-            <b className="block text-sm">自社の印影（上の枠を押すと中身を確認できます）</b>
-            <SealInput name="seal" companyName={company.name} saved={saved} />
-            <SubmitButton className={primary}>承認して締結する</SubmitButton>
-          </form>
+          <ApproveForm initial={own} saved={saved} action={approveContract.bind(null, c.id)} />
         </div>
       ))}
-      <IssueForm templates={TEMPLATES.filter((t) => !t.person)} today={today} />
+      <IssueForm templates={TEMPLATES.filter((t) => !t.person)} today={today} own={own} />
       <h2 className="font-black">署名待ち（{unsigned.length}件）</h2>
       {unsigned.map(row)}
       <h2 className="font-black">締結済み（{done.length}件）</h2>
