@@ -26,7 +26,8 @@ export default async function PartnerPage({ params }: { params: Promise<{ id: st
         </Link>
       ))}
       <Link href={`/contracts/new?past=1&partner=${p.id}`} className={secondary}>＋ 紙で結んだ過去の契約書を登録</Link>
-      <Link href={`/contracts/new?partner=${p.id}`} className={primary}>＋ この取引先に契約書を送る</Link>
+      <Link href={`/contracts/new?partner=${p.id}`} className={secondary}>手持ちのPDFを送る</Link>
+      <Link href={`/contracts/templates?partner=${p.id}`} className={primary}>＋ ひな形から契約書を発行</Link>
     </EsignShell>
   );
 }

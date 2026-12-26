@@ -19,6 +19,9 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/invoice/\\[id\\]/pdf": ["./src/assets/fonts/**/*", "./src/assets/invoice/**/*"],
     "/sign/\\[token\\]": ["./src/assets/fonts/**/*"],
+    "/contracts/**": ["./src/assets/fonts/**/*"],
+    "/contracts/*": ["./src/assets/fonts/**/*"],
+    "/admin/contract-companies": ["./src/assets/fonts/**/*"],
   },
 };
 

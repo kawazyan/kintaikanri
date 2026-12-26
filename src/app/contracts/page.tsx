@@ -14,7 +14,8 @@ export default async function ContractsPage() {
   return (
     <EsignShell sub="契約書管理" title="契約書">
       <p className="text-sm text-slate-500">法人：{company.name}(自社の契約だけ表示)</p>
-      <Link href="/contracts/new" className={primary}>＋ 新しい契約書を送る</Link>
+      <Link href="/contracts/templates" className={primary}>＋ ひな形から契約書を発行</Link>
+      <Link href="/contracts/new" className={secondary}>手持ちのPDFを送る</Link>
       <Link href="/contracts/partners" className={secondary}>取引先一覧・過去の契約書</Link>
       {contracts.map((c) => (
         <Link key={c.id} href={`/contracts/${c.id}`} className={`${card} flex items-center justify-between gap-2`}>

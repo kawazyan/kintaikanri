@@ -60,14 +60,14 @@ export default async function SignPage({ params, searchParams }: { params: Promi
   }
   return (
     <EsignShell sub="電子契約" title="内容を確認して署名">
-      <p className="text-sm">{c.partner.name} 御中</p>
+      <p className="text-sm">{c.partner.name} {c.title.includes("雇用") ? "様" : "御中"}</p>
       {message}
       <PdfView src={file} />
       <form action={sign.bind(null, token)} className="space-y-3">
         <label className="block text-sm font-bold">ご担当者のお名前<input name="signerName" required maxLength={60} className={input} /></label>
         <b className="block text-sm">署名(指で書く)</b>
         <SignPad name="signature" />
-        <b className="block text-sm">会社の印影</b>
+        <b className="block text-sm">{c.title.includes("雇用") ? "ご本人の印影(認印)" : "会社の印影"}</b>
         <SealInput name="seal" companyName={c.partner.name} />
         <label className={`${card} flex items-center gap-2`}><input type="checkbox" name="agree" required />内容を確認し、同意します</label>
         <SubmitButton className={primary}>署名・押印して締結する</SubmitButton>

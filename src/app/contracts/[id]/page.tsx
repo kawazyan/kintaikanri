@@ -3,8 +3,10 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { STATUS_LABEL, requireCompany } from "@/lib/esign";
 import { isDemoMode } from "@/lib/demo";
-import { EsignShell, badge, card, jstTime, secondary } from "@/components/esign/shell";
+import { EsignShell, badge, card, jstTime, primary, secondary } from "@/components/esign/shell";
 import { PdfView } from "@/components/esign/pdf-view";
+import { SealInput } from "@/components/esign/seal-input";
+import { SubmitButton } from "@/components/submit-button";
 import { cancelContract, sendContract } from "../actions";
 import { Prepare } from "./prepare";
 
@@ -20,7 +22,16 @@ export default async function ContractPage({ params, searchParams }: { params: P
       <Link href="/contracts" className="text-sm text-slate-500">‹ 契約書一覧へ</Link>
       <div className={`${card} flex items-center justify-between`}><b>{c.partner.name}</b><span className={badge(c.status)}>{STATUS_LABEL[c.status]}</span></div>
       {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error === "mail" ? "メールを送れませんでした。メールの設定を確認してください。" : "3つの欄の位置と、自社の印影を指定してください。"}</p>}
-      {c.status === "DRAFT" ? (
+      {c.status === "DRAFT" && c.fields ? (
+        // ひな形から作った下書きは、欄の位置が決まっているので中身を見て送るだけ
+        <form action={sendContract.bind(null, c.id)} className="space-y-3">
+          <PdfView src={src} />
+          <input type="hidden" name="fields" value={JSON.stringify(c.fields)} />
+          <b className="block text-sm">自社の印影</b>
+          <SealInput name="seal" companyName={company.name} saved={company.sealPng ? `data:image/png;base64,${Buffer.from(company.sealPng).toString("base64")}` : undefined} />
+          <SubmitButton className={primary}>この内容で押印して取引先に送る</SubmitButton>
+        </form>
+      ) : c.status === "DRAFT" ? (
         <Prepare src={src} companyName={company.name} savedSeal={company.sealPng ? `data:image/png;base64,${Buffer.from(company.sealPng).toString("base64")}` : undefined} action={sendContract.bind(null, c.id)} />
       ) : (
         <>

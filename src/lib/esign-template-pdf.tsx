@@ -1,0 +1,57 @@
+import { Document, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
+import "@/lib/esign-pdf"; // 日本語フォントの登録
+import { fillSections, type Template } from "@/lib/esign-templates";
+import type { Fields } from "@/lib/esign-fields";
+
+// 条文は幅いっぱいで折り返す(softWrap は表の欄向けで、括弧の手前で早めに改行するため使わない)
+function wrap(text: string, maxEm: number) {
+  return text.split("\n").map((line) => {
+    let out = "";
+    let w = 0;
+    for (const ch of line) {
+      const cw = ch.charCodeAt(0) <= 0x7f ? 0.55 : 1;
+      if (w + cw > maxEm && !"）)」】、。・".includes(ch)) { out += "\n"; w = 0; }
+      out += ch;
+      w += cw;
+    }
+    return out;
+  }).join("\n");
+}
+
+const s = StyleSheet.create({
+  page: { fontFamily: "NotoSerifJP", fontSize: 10, paddingVertical: 48, paddingHorizontal: 48, color: "#111", lineHeight: 1.6 },
+  title: { fontSize: 15, textAlign: "center", marginBottom: 18 },
+  head: { fontSize: 10.5, marginTop: 10 },
+  abs: { position: "absolute" },
+});
+
+// 署名・押印の欄は最後のページの決まった位置に置く(A4: 595×842)
+const at = (page: number, x: number, y: number) => ({ page, x: x / 595, y: y / 842 });
+
+export async function renderTemplate(t: Template, values: Record<string, string>, own: string, partner: string) {
+  const [a, b] = t.parties;
+  const buf = await renderToBuffer(
+    <Document>
+      <Page size="A4" style={s.page}>
+        <Text style={s.title}>{wrap(t.title, 30)}</Text>
+        <Text>{wrap(`${own}(以下「甲」という)と${partner}(以下「乙」という)は、次のとおり契約を締結する。`, 46)}</Text>
+        {fillSections(t, values).map(([h, body], i) => (
+          <View key={h} wrap={false}>
+            <Text style={s.head}>第{i + 1}条（{h}）</Text>
+            <Text>{wrap(body, 46)}</Text>
+          </View>
+        ))}
+      </Page>
+      <Page size="A4" style={s.page}>
+        <Text>本契約の締結を証するため、本書の電子データを作成し、甲乙が記名押印又は署名する。</Text>
+        <Text style={[s.abs, { left: 48, top: 180 }]}>{wrap(`甲(${a})\n${own}`, 34)}</Text>
+        <Text style={[s.abs, { left: 48, top: 330 }]}>{wrap(`乙(${b})\n${partner}`, 34)}</Text>
+        <Text style={[s.abs, { left: 130, top: 405 }]}>署名</Text>
+      </Page>
+    </Document>,
+  );
+  const { PDFDocument } = await import("pdf-lib");
+  const last = (await PDFDocument.load(buf)).getPageCount() - 1;
+  const fields: Fields = { ownSeal: at(last, 440, 180), partnerSign: at(last, 165, 390), partnerSeal: at(last, 440, 330) };
+  return { pdf: new Uint8Array(buf), fields };
+}
