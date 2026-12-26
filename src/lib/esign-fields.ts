@@ -3,6 +3,10 @@ export type FieldKey = "ownSeal" | "partnerSign" | "partnerSeal";
 export type Field = { page: number; x: number; y: number };
 export type Fields = Record<FieldKey, Field>;
 
+export type Party = { contactName: string; contactPhone: string; name: string; postalCode: string; address: string; phone: string; emails: string[] };
+export const partyOf = (json: unknown) => (json as { party?: Party } | null)?.party ?? null;
+export const emailList = (s: string | null) => (s ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+
 export const FIELD_INFO: Record<FieldKey, { label: string; w: number; h: number }> = {
   ownSeal: { label: "自社の押印", w: 0.11, h: 0.078 },
   partnerSign: { label: "取引先の署名", w: 0.32, h: 0.06 },

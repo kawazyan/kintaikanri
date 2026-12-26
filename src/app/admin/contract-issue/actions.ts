@@ -1,0 +1,113 @@
+"use server";
+
+import { randomBytes } from "crypto";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { requireAdmin } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { logEvent, newToken, pngFromDataUrl, setCompanySession, sha256 } from "@/lib/esign";
+import { emailList, parseFields, partyOf, type Party } from "@/lib/esign-fields";
+import { appendRecord, stamp } from "@/lib/esign-pdf";
+import { ownCompany } from "@/lib/esign-own";
+import { findTemplate } from "@/lib/esign-templates";
+import { renderTemplate } from "@/lib/esign-template-pdf";
+import { sendMailStrict } from "@/lib/mail";
+import { isDemoMode } from "@/lib/demo";
+import { jstTime } from "@/components/esign/shell";
+
+const PAGE = "/admin/contract-issue";
+
+export type IssueState = { error: string } | null;
+
+// 入力した相手先に、署名捺印の依頼を送る(自社の印は、承認するときに付ける)
+export async function issueRequest(_: IssueState, formData: FormData): Promise<IssueState> {
+  await requireAdmin();
+  const get = (k: string, max = 100) => String(formData.get(k) ?? "").trim().slice(0, max);
+  const t = findTemplate(get("template"));
+  if (!t || t.person) return { error: "契約書の種類を選んでください。" };
+  const emails = [...new Set(formData.getAll("email").map((v) => String(v).trim()).filter(Boolean))].slice(0, 10);
+  const party: Party = { contactName: get("contactName"), contactPhone: get("contactPhone", 20), name: get("name", 80), postalCode: get("postalCode", 10), address: get("address", 120), phone: get("phone", 20), emails };
+  const values = Object.fromEntries(t.inputs.map((i) => [i.name, get(`v_${i.name}`, 1000)]));
+  if (Object.values(party).some((v) => !v.length) || Object.values(values).some((v) => !v)) return { error: "入力もれがあります。" };
+  if (emails.some((e) => !/^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(e))) return { error: "メールアドレスの形を確認してください。" };
+
+  const company = await ownCompany();
+  const { pdf, fields } = await renderTemplate(t, values, company.name, party.name, `〒${party.postalCode}\n${party.address}`);
+  const token = newToken();
+  if (!isDemoMode()) {
+    const base = process.env.NEXT_PUBLIC_APP_URL;
+    if (!base) return { error: "メールの設定がありません。" };
+    try {
+      await sendMailStrict({ to: emails, subject: `【${company.name}】契約書の署名捺印のお願い：${t.title}`, text: `${party.name}\n${party.contactName} 様\n\n${company.name}より、契約書の確認と署名捺印のお願いです。\n次のページを開き、内容をご確認ください。\n${base}/sign/${token}\n` });
+    } catch {
+      return { error: "メールを送れませんでした。" };
+    }
+  }
+  const partner = await prisma.contractPartner.upsert({
+    where: { companyId_name: { companyId: company.id, name: party.name } },
+    create: { companyId: company.id, name: party.name, email: emails.join(",") },
+    update: { email: emails.join(",") },
+  });
+  const contract = await prisma.contract.create({
+    data: { companyId: company.id, partnerId: partner.id, title: t.title, originalPdf: pdf, originalHash: sha256(pdf), fields: { ...fields, party }, status: "SENT", token, sentAt: new Date() },
+  });
+  await logEvent(contract.id, "署名捺印の依頼を送付", emails.join(","));
+  revalidatePath(PAGE);
+  redirect(`${PAGE}?sent=${contract.id}`);
+}
+
+// 取引先の署名を承認して締結する。勤怠の取引先一覧に無い会社は追加する。
+export async function approveContract(id: string, formData: FormData) {
+  await requireAdmin();
+  const company = await ownCompany();
+  const c = await prisma.contract.findFirst({ where: { id, companyId: company.id, status: "SENT", signedAt: { not: null } }, include: { partner: true, events: { orderBy: { createdAt: "asc" } } } });
+  if (!c || !c.signedPdf) redirect(PAGE);
+  const seal = pngFromDataUrl(formData.get("seal"));
+  const fields = parseFields(c.fields);
+  if (!seal || !fields) redirect(`${PAGE}?error=seal`);
+  const approvedAt = new Date();
+  const signed = c.events.find((e) => e.action === "取引先が署名・押印");
+  const stamped = await stamp(c.signedPdf, fields, { ownSeal: seal });
+  const signedPdf = await appendRecord(stamped, [
+    ["契約書", c.title],
+    ["契約番号", c.id],
+    ["甲(送付した法人)", company.name],
+    ["乙(取引先)", c.partner.name],
+    ["署名した方", c.signerName ?? ""],
+    ["確認コードの送付先", emailList(c.partner.email).join(" ")],
+    ["送付日時(日本時間)", c.sentAt ? jstTime(c.sentAt) : ""],
+    ["取引先の署名日時(日本時間)", c.signedAt ? jstTime(c.signedAt) : ""],
+    ["承認・締結日時(日本時間)", jstTime(approvedAt)],
+    ["署名時の接続元IP", signed?.ip ?? "取得なし"],
+    ["署名時の端末情報", signed?.userAgent ?? "取得なし"],
+    ["元のPDFの照合値(SHA-256)", c.originalHash],
+  ]);
+  // 二重に押しても、締結は1回だけ
+  const res = await prisma.contract.updateMany({ where: { id: c.id, status: "SENT" }, data: { status: "SIGNED", signedPdf, ownSealPng: seal } });
+  if (!res.count) redirect(PAGE);
+  await logEvent(c.id, "自社が承認して締結");
+  await prisma.contractCompany.update({ where: { id: company.id }, data: { sealPng: seal } });
+
+  // 取引先一覧へ追加(同じ会社名があれば、登録内容は変えない)
+  const party = partyOf(c.fields);
+  if (party && !(await prisma.client.findFirst({ where: { name: party.name }, select: { id: true } }))) {
+    await prisma.client.create({
+      data: { name: party.name, clientCode: `CL-${Date.now()}-${randomBytes(3).toString("hex").toUpperCase()}`, contactName: party.contactName, phone: party.phone, email: party.emails[0], invoiceEmails: party.emails.join(", ") },
+    });
+  }
+  if (!isDemoMode() && process.env.NEXT_PUBLIC_APP_URL && c.token) {
+    try {
+      await sendMailStrict({ to: emailList(c.partner.email), subject: `【${company.name}】契約を締結しました：${c.title}`, text: `${c.partner.name}\n\n契約の締結が完了しました。次のページから控えのPDFを保存してください。\n${process.env.NEXT_PUBLIC_APP_URL}/sign/${c.token}\n` });
+    } catch {}
+  }
+  revalidatePath(PAGE);
+  revalidatePath("/admin/clients");
+  redirect(`${PAGE}?approved=1`);
+}
+
+export async function openContract(id: string) {
+  await requireAdmin();
+  const company = await ownCompany();
+  await setCompanySession(company.id);
+  redirect(`/contracts/${id}`);
+}

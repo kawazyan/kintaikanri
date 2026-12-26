@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { isSigner, logEvent, newCode, pngFromDataUrl, setSignerSession, sha256 } from "@/lib/esign";
-import { parseFields } from "@/lib/esign-fields";
+import { emailList, parseFields } from "@/lib/esign-fields";
 import { appendRecord, stamp } from "@/lib/esign-pdf";
 import { sendMailStrict } from "@/lib/mail";
 import { isDemoMode } from "@/lib/demo";
@@ -14,12 +14,12 @@ const find = (token: string) => prisma.contract.findUnique({ where: { token }, i
 
 export async function sendCode(token: string) {
   const c = await find(token);
-  if (!c || c.status !== "SENT" || !c.partner.email) redirect(`/sign/${token}`);
+  if (!c || (c.status !== "SENT" && c.status !== "SIGNED") || !c.partner.email) redirect(`/sign/${token}`);
   if (c.codeSentAt && Date.now() - c.codeSentAt.getTime() < 60_000) redirect(`/sign/${token}?step=code&error=wait`);
   const code = newCode();
   if (!isDemoMode()) {
     try {
-      await sendMailStrict({ to: [c.partner.email], subject: "契約書の確認コード", text: `確認コード：${code}\n10分以内に入力してください。` });
+      await sendMailStrict({ to: emailList(c.partner.email), subject: "契約書の確認コード", text: `確認コード：${code}\n10分以内に入力してください。` });
     } catch {
       redirect(`/sign/${token}?error=mail`);
     }
@@ -33,7 +33,7 @@ export async function sendCode(token: string) {
 
 export async function verifyCode(token: string, formData: FormData) {
   const c = await find(token);
-  if (!c || c.status !== "SENT") redirect(`/sign/${token}`);
+  if (!c || (c.status !== "SENT" && c.status !== "SIGNED")) redirect(`/sign/${token}`);
   // 試行回数を先に増やす(同時に何度も送られても5回まで)
   const counted = await prisma.contract.updateMany({ where: { id: c.id, codeAttempts: { lt: 5 }, codeExpiresAt: { gt: new Date() } }, data: { codeAttempts: { increment: 1 } } });
   if (!counted.count) redirect(`/sign/${token}?error=expired`);
@@ -46,13 +46,20 @@ export async function verifyCode(token: string, formData: FormData) {
 
 export async function sign(token: string, formData: FormData) {
   const c = await find(token);
-  if (!c || c.status !== "SENT" || !(await isSigner(c.id))) redirect(`/sign/${token}`);
+  if (!c || c.status !== "SENT" || c.signedAt || !(await isSigner(c.id))) redirect(`/sign/${token}`);
   const signerName = String(formData.get("signerName") ?? "").trim().slice(0, 60);
   const signature = pngFromDataUrl(formData.get("signature"));
   const seal = pngFromDataUrl(formData.get("seal"));
   const fields = parseFields(c.fields);
-  if (!signerName || !signature || !seal || !formData.get("agree") || !fields || !c.ownSealPng) redirect(`/sign/${token}?error=input`);
+  if (!signerName || !signature || !seal || !formData.get("agree") || !fields) redirect(`/sign/${token}?error=input`);
   const signedAt = new Date();
+  // 自社の印がまだ無い契約は、取引先が先に署名し、自社の承認で締結になる
+  if (!c.ownSealPng) {
+    const partnerOnly = await stamp(c.originalPdf, fields, { partnerSign: signature, partnerSeal: seal });
+    const res = await prisma.contract.updateMany({ where: { id: c.id, status: "SENT", signedAt: null }, data: { signedPdf: partnerOnly, signedAt, signerName } });
+    if (res.count) await logEvent(c.id, "取引先が署名・押印", signerName);
+    redirect(`/sign/${token}`);
+  }
   await logEvent(c.id, "取引先が署名・押印", signerName);
   const events = await prisma.contractEvent.findMany({ where: { contractId: c.id }, orderBy: { createdAt: "asc" } });
   const last = events[events.length - 1];

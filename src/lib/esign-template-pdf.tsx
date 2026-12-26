@@ -28,7 +28,7 @@ const s = StyleSheet.create({
 // 署名・押印の欄は最後のページの決まった位置に置く(A4: 595×842)
 const at = (page: number, x: number, y: number) => ({ page, x: x / 595, y: y / 842 });
 
-export async function renderTemplate(t: Template, values: Record<string, string>, own: string, partner: string) {
+export async function renderTemplate(t: Template, values: Record<string, string>, own: string, partner: string, partnerAddress?: string) {
   const [a, b] = t.parties;
   const buf = await renderToBuffer(
     <Document>
@@ -45,7 +45,7 @@ export async function renderTemplate(t: Template, values: Record<string, string>
       <Page size="A4" style={s.page}>
         <Text>本契約の締結を証するため、本書の電子データを作成し、甲乙が記名押印又は署名する。</Text>
         <Text style={[s.abs, { left: 48, top: 180 }]}>{wrap(`甲(${a})\n${own}`, 34)}</Text>
-        <Text style={[s.abs, { left: 48, top: 330 }]}>{wrap(`乙(${b})\n${partner}`, 34)}</Text>
+        <Text style={[s.abs, { left: 48, top: partnerAddress ? 270 : 330 }]}>{wrap(`乙(${b})\n${partnerAddress ? `${partnerAddress}\n` : ""}${partner}`, 34)}</Text>
         <Text style={[s.abs, { left: 130, top: 405 }]}>署名</Text>
       </Page>
     </Document>,

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { STATUS_LABEL, requireCompany } from "@/lib/esign";
+import { requireCompany, statusOf } from "@/lib/esign";
 import { EsignShell, badge, card, primary, secondary } from "@/components/esign/shell";
 import { logout } from "./actions";
 
@@ -9,7 +9,7 @@ export default async function ContractsPage() {
   const contracts = await prisma.contract.findMany({
     where: { companyId: company.id, status: { in: ["DRAFT", "SENT", "SIGNED"] } },
     orderBy: { createdAt: "desc" },
-    select: { id: true, title: true, status: true, partner: { select: { name: true } } },
+    select: { id: true, title: true, status: true, signedAt: true, partner: { select: { name: true } } },
   });
   return (
     <EsignShell sub="契約書管理" title="契約書">
@@ -20,7 +20,7 @@ export default async function ContractsPage() {
       {contracts.map((c) => (
         <Link key={c.id} href={`/contracts/${c.id}`} className={`${card} flex items-center justify-between gap-2`}>
           <span><b>{c.partner.name}</b><span className="block text-sm text-slate-500">{c.title}</span></span>
-          <span className={badge(c.status)}>{STATUS_LABEL[c.status]}</span>
+          <span className={badge(c.status)}>{statusOf(c)}</span>
         </Link>
       ))}
       <form action={logout}><button className="text-sm font-bold text-slate-500 underline">ログアウト</button></form>

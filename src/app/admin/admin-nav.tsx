@@ -43,7 +43,7 @@ const links = [
   { href: "/admin/compensation", label: "別途報酬", icon: Gift },
   { href: "/admin/coin-exchanges", label: "コイン交換", icon: Gift },
   { href: "/admin/invoices", label: "請求", icon: FileText },
-  { href: "/admin/contract-companies", label: "電子契約", icon: FileText },
+  { href: "/admin/contract-issue", label: "電子契約書発行", icon: FileText },
   { href: "/admin/admins", label: "通知先", icon: Mail },
   { href: "/admin/line", label: "LINE通知", icon: MessageCircle },
   { href: "/admin/bot", label: "BOT管理", icon: Bot },

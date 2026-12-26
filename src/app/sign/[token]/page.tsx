@@ -23,7 +23,7 @@ const ERRORS: Record<string, string> = {
 export default async function SignPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ step?: string; error?: string }> }) {
   const { token } = await params;
   const { step, error } = await searchParams;
-  const c = await prisma.contract.findUnique({ where: { token }, select: { id: true, title: true, status: true, company: { select: { name: true } }, partner: { select: { name: true } } } });
+  const c = await prisma.contract.findUnique({ where: { token }, select: { id: true, title: true, status: true, signedAt: true, ownSealPng: true, company: { select: { name: true } }, partner: { select: { name: true } } } });
   if (!c) return <EsignShell sub="電子契約" title="このページは開けません"><p className="text-sm">リンクが取り消されたか、間違っています。送付元にご確認ください。</p></EsignShell>;
   const verified = await isSigner(c.id);
   const demoCode = isDemoMode() ? (await cookies()).get("esign_demo_code")?.value : undefined;
@@ -58,6 +58,14 @@ export default async function SignPage({ params, searchParams }: { params: Promi
       </EsignShell>
     );
   }
+  if (c.status === "SENT" && c.signedAt) {
+    return (
+      <EsignShell sub="電子契約" title="署名を受け付けました">
+        <p className="text-sm">{c.company.name}の承認後に締結となります。締結後、このページから締結済みPDFを保存できます。</p>
+        <PdfView key="waiting" src={`${file}?waiting=1`} />
+      </EsignShell>
+    );
+  }
   return (
     <EsignShell sub="電子契約" title="内容を確認して署名">
       <p className="text-sm">{c.partner.name} {c.title.includes("雇用") ? "様" : "御中"}</p>
@@ -70,7 +78,7 @@ export default async function SignPage({ params, searchParams }: { params: Promi
         <b className="block text-sm">{c.title.includes("雇用") ? "ご本人の印影(認印)" : "会社の印影"}</b>
         <SealInput name="seal" companyName={c.partner.name} />
         <label className={`${card} flex items-center gap-2`}><input type="checkbox" name="agree" required />内容を確認し、同意します</label>
-        <SubmitButton className={primary}>署名・押印して締結する</SubmitButton>
+        <SubmitButton className={primary}>{c.ownSealPng ? "署名・押印して締結する" : "署名・押印して送る"}</SubmitButton>
       </form>
     </EsignShell>
   );
