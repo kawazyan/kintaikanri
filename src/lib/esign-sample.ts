@@ -6,9 +6,14 @@ import { renderTemplate } from "@/lib/esign-template-pdf";
 import { findTemplate } from "@/lib/esign-templates";
 import { SAMPLE_SEAL, SAMPLE_SIGN } from "@/lib/esign-sample-images";
 
+// 取引先は、勤怠システムに入っているダミーの取引先(Client)を使う。なければ下の名前。
+const FALLBACK = [
+  { name: "株式会社サンプル商事", invoiceEmails: "keiri-a@example.invalid" },
+  { name: "株式会社テスト電機", invoiceEmails: "keiri-b@example.invalid" },
+];
 const SAMPLES = [
-  { partner: "株式会社サンプル商事（ダミー）", email: "sample1@example.com", start: "2026-10-01", signed: "2026-09-25T10:00:00+09:00", work: "携帯電話販売の店頭における販売支援業務", fee: "月額300,000円(税別)" },
-  { partner: "株式会社テスト企画（ダミー）", email: "sample2@example.com", start: "2026-12-01", signed: "2026-11-20T15:30:00+09:00", work: "イベントの企画及び当日の運営業務", fee: "1回100,000円(税別)" },
+  { start: "2026-10-01", signed: "2026-09-25T10:00:00+09:00", work: "携帯電話販売の店頭における販売支援業務", fee: "月額300,000円(税別)" },
+  { start: "2026-12-01", signed: "2026-11-20T15:30:00+09:00", work: "イベントの企画及び当日の運営業務", fee: "1回100,000円(税別)" },
 ];
 
 // お試し用: 締結済みのダミー契約を入れる(デモ環境だけ。同じ取引先があれば何もしない)
@@ -17,7 +22,9 @@ export async function seedSamples(companyId: string, companyName: string) {
   const t = findTemplate("outsourcing")!;
   const seal = new Uint8Array(Buffer.from(SAMPLE_SEAL, "base64"));
   const sign = new Uint8Array(Buffer.from(SAMPLE_SIGN, "base64"));
-  for (const d of SAMPLES) {
+  const clients = await prisma.client.findMany({ orderBy: { name: "asc" }, take: SAMPLES.length, select: { name: true, invoiceEmails: true } });
+  for (const [i, client] of (clients.length ? clients : FALLBACK).entries()) {
+    const d = { ...SAMPLES[i], partner: client.name, email: client.invoiceEmails?.split(",")[0].trim() || "sample@example.invalid" };
     if (await prisma.contractPartner.findUnique({ where: { companyId_name: { companyId, name: d.partner } } })) continue;
     const { pdf, fields } = await renderTemplate(t, { work: d.work, fee: d.fee, pay: "業務を行った月の翌月末日", start: d.start, court: "仙台地方裁判所" }, companyName, d.partner);
     const stamped = await stamp(pdf, fields, { ownSeal: seal, partnerSign: sign, partnerSeal: seal });
