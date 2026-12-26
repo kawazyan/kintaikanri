@@ -51,6 +51,8 @@ export async function renderTemplate(t: Template, values: Record<string, string>
   const [a, b] = t.parties;
   const sealOnly = partnerAddress !== undefined;
   const ownIsB = values.ownSide === "乙";
+  // 裁判所はいつも自社側の所在地にする(自社が乙なら「乙の本店所在地」)
+  if (ownIsB && values.court) values = { ...values, court: values.court.replace("甲の本店所在地", "乙の本店所在地") };
   const [nameA, nameB] = ownIsB ? [partner, own] : [own, partner];
   const partnerLines = [`${ownIsB ? "甲" : "乙"}(${ownIsB ? a : b})`, partnerAddress, partner, partnerRep].filter(Boolean).join("\n");
   const partnerTop = ownIsB ? 150 : sealOnly ? 270 : 330;
