@@ -49,7 +49,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     key: "sales", title: "物品売買基本契約書(卸売)", note: "商品を継続して卸す・仕入れるとき", parties: ["売主", "買主"],
-    inputs: [{ name: "goods", label: "取り扱う物品", type: "textarea" }, { name: "pay", label: "代金の支払条件", value: "毎月末日締め、翌月末日払い" }, { name: "inspect", label: "検査期間(日)", value: "7" }, start, court],
+    inputs: [{ name: "goods", label: "取り扱う物品（任意）", type: "textarea", optional: true, blank: "甲乙が別途合意する物品" }, { name: "pay", label: "代金の支払条件", value: "毎月末日締め、翌月末日払い" }, { name: "inspect", label: "検査期間(日)", value: "7" }, start, court],
     sections: [
       ["目的", "本契約は、甲が乙に次の物品(以下「本商品」という)を継続して売り渡し、乙が買い受けることに関する基本事項を定める。\n{goods}"],
       ["個別契約", "商品名、数量、単価、納期及び納入場所は個別の注文で定める。個別契約は、乙の注文を甲が承諾したときに成立する。"],

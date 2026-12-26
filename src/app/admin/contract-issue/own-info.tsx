@@ -28,12 +28,12 @@ function Summary({ v }: { v: OwnInfo }) {
 }
 
 // 発行するとき: 自社(甲)の情報を表示し、必要なら変更する
-export function OwnForIssue({ initial }: { initial: OwnInfo }) {
+export function OwnForIssue({ initial, side }: { initial: OwnInfo; side: string }) {
   const [v, setV] = useState(initial);
   const [edit, setEdit] = useState(false);
   return (
     <div className="space-y-2 rounded-xl border-2 border-[#14294a] p-3">
-      <b className="block text-sm">自社（甲・ジョイシード側）</b>
+      <b className="block text-sm">自社（{side}・ジョイシード側）</b>
       <Summary v={v} />
       {edit && <FixedName name={v.name} />}
       {LABELS.filter(([k]) => k !== "name").map(([k, label]) => edit
@@ -45,7 +45,7 @@ export function OwnForIssue({ initial }: { initial: OwnInfo }) {
 }
 
 // 承認するとき: 自社の印影と情報を確認してから締結する
-export function ApproveForm({ initial, saved, action }: { initial: OwnInfo; saved?: string; action: (formData: FormData) => void }) {
+export function ApproveForm({ initial, saved, side, action }: { initial: OwnInfo; saved?: string; side: string; action: (formData: FormData) => void }) {
   const complete = (x: OwnInfo) => Boolean(x.representative && x.postalCode && x.address && x.phone);
   const [v, setV] = useState(initial);
   // 印影か情報が未登録なら、最初から入力欄を開く
@@ -53,7 +53,7 @@ export function ApproveForm({ initial, saved, action }: { initial: OwnInfo; save
   const [checked, setChecked] = useState(false);
   return (
     <form action={action} className={`${card} space-y-3`}>
-      <b className="block text-sm">自社（甲）の情報と印影</b>
+      <b className="block text-sm">自社（{side}）の情報と印影</b>
       <div className="space-y-2">
         <Summary v={v} />
         {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -17,6 +17,10 @@ export function IssueForm({ templates, today, own }: { templates: Template[]; to
   const [mode, setMode] = useState<"own" | "partner">("own");
   const tab = (m: typeof mode) => `flex-1 rounded-xl border-2 border-[#14294a] px-2 py-3 text-sm font-black ${mode === m ? "bg-[#14294a] text-white" : "bg-white text-[#14294a]"}`;
   const t = templates.find((x) => x.key === key)!;
+  // 自社が甲と乙のどちらの立場か(両者が同じ立場の契約書は選ばない)
+  const [ownSide, setOwnSide] = useState("甲");
+  const sided = t.parties[0] !== t.parties[1];
+  const side = sided ? ownSide : "甲";
   const bind = (name: string, initial = "") => ({ name, value: v[name] ?? initial, onChange: (e: { target: { value: string } }) => setV({ ...v, [name]: e.target.value }), required: true, className: input });
   const label = "block text-sm font-bold";
   // 入力を変えたら、前のプレビューは消す(見た内容と違うものを送らないように)
@@ -36,11 +40,23 @@ export function IssueForm({ templates, today, own }: { templates: Template[]; to
     >
       <b>新しく発行する</b>
       <label className={label}>契約書の種類
-        <select name="template" value={key} onChange={(e) => setKey(e.target.value)} className={input}>
+        <select name="template" value={key} onChange={(e) => { setKey(e.target.value); setOwnSide("甲"); }} className={input}>
           {templates.map((x) => <option key={x.key} value={x.key}>{x.title}</option>)}
         </select>
       </label>
-      <OwnForIssue initial={own} />
+      {sided && (
+        <div className="space-y-2">
+          <span className={label}>自社（ジョイシード）の立場</span>
+          <input type="hidden" name="ownSide" value={ownSide} />
+          <div className="flex gap-2">
+            {["甲", "乙"].map((x, i) => (
+              <button key={x} type="button" aria-pressed={ownSide === x} onClick={() => { setOwnSide(x); setStale(true); }} className={`flex-1 rounded-xl border-2 border-[#14294a] px-2 py-3 text-sm font-black ${ownSide === x ? "bg-[#14294a] text-white" : "bg-white text-[#14294a]"}`}>{t.parties[i]}（{x}）</button>
+            ))}
+          </div>
+          <p className="text-xs text-slate-500">先方は「{t.parties[side === "甲" ? 1 : 0]}（{side === "甲" ? "乙" : "甲"}）」になります。</p>
+        </div>
+      )}
+      <OwnForIssue initial={own} side={side} />
       <b className="block border-t border-slate-200 pt-3 text-base">先方（契約する相手）の情報</b>
       <input type="hidden" name="mode" value={mode} />
       <div className="flex gap-2">

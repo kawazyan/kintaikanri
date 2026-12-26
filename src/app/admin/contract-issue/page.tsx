@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { isDemoMode } from "@/lib/demo";
+import { draftOf } from "@/lib/esign-fields";
 import { statusOf } from "@/lib/esign";
 import { ownCompany, ownInfo } from "@/lib/esign-own";
 import { TEMPLATES } from "@/lib/esign-templates";
@@ -19,7 +20,7 @@ export default async function ContractIssuePage({ searchParams }: { searchParams
   const contracts = await prisma.contract.findMany({
     where: { companyId: company.id, status: { in: ["SENT", "SIGNED", "MANUAL"] } },
     orderBy: { createdAt: "desc" },
-    select: { id: true, title: true, status: true, signedAt: true, ownSealPng: true, token: true, partner: { select: { name: true } } },
+    select: { id: true, title: true, status: true, signedAt: true, ownSealPng: true, token: true, fields: true, partner: { select: { name: true } } },
   });
   const waiting = contracts.filter((c) => c.status === "SENT" && c.signedAt);
   const unsigned = contracts.filter((c) => c.status === "SENT" && !c.signedAt);
@@ -51,7 +52,7 @@ export default async function ContractIssuePage({ searchParams }: { searchParams
       {waiting.map((c) => (
         <div key={c.id} className="space-y-2">
           {row(c)}
-          <ApproveForm initial={own} saved={saved} action={approveContract.bind(null, c.id)} />
+          <ApproveForm initial={own} saved={saved} side={draftOf(c.fields)?.values.ownSide ?? "甲"} action={approveContract.bind(null, c.id)} />
         </div>
       ))}
       <IssueForm templates={TEMPLATES.filter((t) => !t.person)} today={today} own={own} />

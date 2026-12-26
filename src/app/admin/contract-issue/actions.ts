@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { logEvent, newToken, pngFromDataUrl, setCompanySession, sha256 } from "@/lib/esign";
-import { emailList, parseFields, partyOf, type Party } from "@/lib/esign-fields";
+import { draftOf, emailList, parseFields, partyOf, type Party } from "@/lib/esign-fields";
 import { appendRecord, stamp } from "@/lib/esign-pdf";
 import { OWN_INFO_ACTION, ownCompany, type OwnInfo } from "@/lib/esign-own";
 import { findTemplate, payError } from "@/lib/esign-templates";
@@ -36,6 +36,7 @@ export async function issueRequest(_: IssueState, formData: FormData): Promise<I
   const info = { contactName: get("contactName"), contactPhone: get("contactPhone", 20), name: get("name", 80), representative: get("representative", 60), postalCode: get("postalCode", 10), address: get("address", 120), phone: get("phone", 20) };
   const party: Party = byPartner ? { contactName: "", contactPhone: "", name: "", representative: "", postalCode: "", address: "", phone: "", emails } : { ...info, emails };
   const values = Object.fromEntries(t.inputs.map((i) => [i.name, get(`v_${i.name}`, 1000)]));
+  if (t.parties[0] !== t.parties[1]) values.ownSide = get("ownSide") === "乙" ? "乙" : "甲";
   if (!emails.length || (!byPartner && Object.values(info).some((v) => !v)) || t.inputs.some((i) => !i.optional && !values[i.name])) return { error: "入力もれがあります。" };
   const wrongDay = payError(values);
   if (wrongDay) return { error: wrongDay };
@@ -86,13 +87,13 @@ export async function approveContract(id: string, formData: FormData) {
   const own = readOwn(formData, company.name);
   if (!seal || !fields || !own.representative || !own.postalCode || !own.address || !own.phone) redirect(`${PAGE}?error=seal`);
   const approvedAt = new Date();
+  const side = draftOf(c.fields)?.values.ownSide;
   const signed = c.events.find((e) => e.action === "取引先が押印" || e.action === "取引先が署名・押印");
-  const stamped = await stamp(await renderOwnBlock(c.signedPdf, fields.ownSeal.page, own), fields, { ownSeal: seal });
+  const stamped = await stamp(await renderOwnBlock(c.signedPdf, fields.ownSeal.page, own, side), fields, { ownSeal: seal });
   const signedPdf = await appendRecord(stamped, [
     ["契約書", c.title],
     ["契約番号", c.id],
-    ["甲(送付した法人)", company.name],
-    ["乙(取引先)", c.partner.name],
+    ...(side === "乙" ? [["甲(取引先)", c.partner.name], ["乙(送付した法人)", company.name]] : [["甲(送付した法人)", company.name], ["乙(取引先)", c.partner.name]]) as [string, string][],
     ["押印した方", c.signerName ?? ""],
     ["依頼メールの送付先", emailList(c.partner.email).join(" ")],
     ["送付日時(日本時間)", c.sentAt ? jstTime(c.sentAt) : ""],
