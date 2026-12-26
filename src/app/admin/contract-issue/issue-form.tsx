@@ -94,7 +94,7 @@ export function IssueForm({ templates, today, own }: { templates: Template[]; to
         </label>
       ))}
       {state?.error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{state.error}</p>}
-      <button type="submit" name="intent" value="preview" disabled={pending} className={secondary}>{pending ? "処理中…" : "プレビュー"}</button>
+      <button type="submit" name="intent" value="preview" formNoValidate disabled={pending} className={secondary}>{pending ? "処理中…" : "プレビュー"}</button>
       {preview && (
         <div className="space-y-2 rounded-xl border-2 border-dashed border-slate-400 p-2">
           <b className="block text-sm">プレビュー（まだ送っていません）</b>

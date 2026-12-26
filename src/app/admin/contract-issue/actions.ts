@@ -37,10 +37,12 @@ export async function issueRequest(_: IssueState, formData: FormData): Promise<I
   const party: Party = byPartner ? { contactName: "", contactPhone: "", name: "", representative: "", postalCode: "", address: "", phone: "", emails } : { ...info, emails };
   const values = Object.fromEntries(t.inputs.map((i) => [i.name, get(`v_${i.name}`, 1000)]));
   if (t.parties[0] !== t.parties[1]) values.ownSide = get("ownSide") === "乙" ? "乙" : "甲";
-  if (!emails.length || (!byPartner && Object.values(info).some((v) => !v)) || t.inputs.some((i) => !i.optional && !values[i.name])) return { error: "入力もれがあります。" };
+  // プレビューは入力がそろっていなくても見られる(未入力は空欄で表示する)
+  const preview = formData.get("intent") === "preview";
+  if (!preview && (!emails.length || (!byPartner && Object.values(info).some((v) => !v)) || t.inputs.some((i) => !i.optional && !values[i.name]))) return { error: "入力もれがあります。" };
   const wrongDay = payError(values);
-  if (wrongDay) return { error: wrongDay };
-  if (emails.some((e) => !/^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(e))) return { error: "メールアドレスの形を確認してください。" };
+  if (!preview && wrongDay) return { error: wrongDay };
+  if (!preview && emails.some((e) => !/^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(e))) return { error: "メールアドレスの形を確認してください。" };
 
   const company = await ownCompany();
   const own = readOwn(formData, company.name);
@@ -48,9 +50,9 @@ export async function issueRequest(_: IssueState, formData: FormData): Promise<I
   const partnerName = byPartner ? `先方入力待ち（${emails[0]}）` : party.name;
   const { pdf, fields } = byPartner
     ? await renderTemplate(t, values, company.name, "（先方の法人名）", "")
-    : await renderTemplate(t, values, company.name, party.name, `〒${party.postalCode}\n${party.address}\n電話 ${party.phone}`, party.representative);
+    : await renderTemplate(t, values, company.name, party.name || "（先方の法人名）", [party.postalCode && `〒${party.postalCode}`, party.address, party.phone && `電話 ${party.phone}`].filter(Boolean).join("\n"), party.representative);
   // プレビューは保存も送付もしない
-  if (formData.get("intent") === "preview") return { preview: `data:application/pdf;base64,${Buffer.from(pdf).toString("base64")}` };
+  if (preview) return { preview: `data:application/pdf;base64,${Buffer.from(pdf).toString("base64")}` };
   const token = newToken();
   if (!isDemoMode()) {
     const base = process.env.NEXT_PUBLIC_APP_URL;
