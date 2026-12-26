@@ -19,7 +19,7 @@ export default async function ContractIssuePage({ searchParams }: { searchParams
   const contracts = await prisma.contract.findMany({
     where: { companyId: company.id, status: { in: ["SENT", "SIGNED", "MANUAL"] } },
     orderBy: { createdAt: "desc" },
-    select: { id: true, title: true, status: true, signedAt: true, token: true, partner: { select: { name: true } } },
+    select: { id: true, title: true, status: true, signedAt: true, ownSealPng: true, token: true, partner: { select: { name: true } } },
   });
   const waiting = contracts.filter((c) => c.status === "SENT" && c.signedAt);
   const unsigned = contracts.filter((c) => c.status === "SENT" && !c.signedAt);
@@ -41,7 +41,7 @@ export default async function ContractIssuePage({ searchParams }: { searchParams
       <h1 className="text-2xl font-black">電子契約書発行</h1>
       {just && (
         <div className="space-y-2 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">
-          <p>{just.partner.name}への署名捺印依頼を作りました。{isDemoMode() && "お試し用のため、メールは送っていません。"}</p>
+          <p>{just.partner.name}への捺印依頼を作りました。{isDemoMode() && "お試し用のため、メールは送っていません。"}</p>
           {isDemoMode() && just.token && <Link href={`/sign/${just.token}`} className={secondary}>お試し：取引先の画面を開く</Link>}
         </div>
       )}
@@ -55,7 +55,7 @@ export default async function ContractIssuePage({ searchParams }: { searchParams
         </div>
       ))}
       <IssueForm templates={TEMPLATES.filter((t) => !t.person)} today={today} own={own} />
-      <h2 className="font-black">署名待ち（{unsigned.length}件）</h2>
+      <h2 className="font-black">捺印待ち（{unsigned.length}件）</h2>
       {unsigned.map(row)}
       <h2 className="font-black">締結済み（{done.length}件）</h2>
       {done.map(row)}

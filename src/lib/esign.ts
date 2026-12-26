@@ -8,8 +8,8 @@ export const MAX_UPLOAD = 3 * 1024 * 1024;
 export const STATUS_LABEL = { DRAFT: "下書き", SENT: "署名待ち", SIGNED: "締結済み", MANUAL: "手動登録", CANCELED: "取り消し" } as const;
 
 // 取引先が署名済みで、自社の承認を待っている状態は「SENT かつ signedAt あり」
-export const statusOf = (c: { status: keyof typeof STATUS_LABEL; signedAt: Date | null }) =>
-  c.status === "SENT" && c.signedAt ? "承認待ち" : STATUS_LABEL[c.status];
+export const statusOf = (c: { status: keyof typeof STATUS_LABEL; signedAt: Date | null; ownSealPng?: Uint8Array | null }) =>
+  c.status === "SENT" && c.signedAt ? "承認待ち" : c.status === "SENT" && c.ownSealPng === null ? "捺印待ち" : STATUS_LABEL[c.status];
 export const sha256 = (data: Uint8Array | string) => createHash("sha256").update(data).digest("hex");
 export const newToken = () => randomBytes(32).toString("base64url");
 export const newCode = () => String(randomInt(0, 1_000_000)).padStart(6, "0");

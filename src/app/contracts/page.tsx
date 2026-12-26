@@ -9,7 +9,7 @@ export default async function ContractsPage() {
   const contracts = await prisma.contract.findMany({
     where: { companyId: company.id, status: { in: ["DRAFT", "SENT", "SIGNED"] } },
     orderBy: { createdAt: "desc" },
-    select: { id: true, title: true, status: true, signedAt: true, partner: { select: { name: true } } },
+    select: { id: true, title: true, status: true, signedAt: true, ownSealPng: true, partner: { select: { name: true } } },
   });
   return (
     <EsignShell sub="契約書管理" title="契約書">

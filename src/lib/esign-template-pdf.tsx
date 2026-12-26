@@ -1,5 +1,6 @@
 import { Document, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import "@/lib/esign-pdf"; // 日本語フォントの登録
+import { addressParts } from "@/lib/address-break";
 import { fillSections, type Template } from "@/lib/esign-templates";
 import type { Fields } from "@/lib/esign-fields";
 
@@ -18,6 +19,21 @@ function wrap(text: string, maxEm: number) {
   }).join("\n");
 }
 
+// 記名欄(住所・社名)は、区切りのよい位置で折り返す
+function wrapParts(text: string, maxEm: number) {
+  const em = (t: string) => [...t].reduce((n, ch) => n + (ch.charCodeAt(0) <= 0x7f ? 0.55 : 1), 0);
+  return text.split("\n").map((line) => {
+    const out = [""];
+    for (const part of addressParts(line)) {
+      const last = out[out.length - 1];
+      if (em(last + part) <= maxEm) out[out.length - 1] = last + part;
+      else if (!last) out[out.length - 1] = wrap(part, maxEm);
+      else out.push(em(part) <= maxEm ? part : wrap(part, maxEm));
+    }
+    return out.join("\n");
+  }).join("\n");
+}
+
 const s = StyleSheet.create({
   page: { fontFamily: "NotoSerifJP", fontSize: 10, paddingVertical: 48, paddingHorizontal: 48, color: "#111", lineHeight: 1.6 },
   title: { fontSize: 15, textAlign: "center", marginBottom: 18 },
@@ -28,7 +44,9 @@ const s = StyleSheet.create({
 // 署名・押印の欄は最後のページの決まった位置に置く(A4: 595×842)
 const at = (page: number, x: number, y: number) => ({ page, x: x / 595, y: y / 842 });
 
-export async function renderTemplate(t: Template, values: Record<string, string>, own: string, partner: string, partnerAddress?: string) {
+export async function renderTemplate(t: Template, values: Record<string, string>, own: string, partner: string, partnerAddress?: string, partnerRep?: string) {
+  // partnerAddress があれば、署名なし(押印だけ)の形にする
+  const sealOnly = partnerAddress !== undefined;
   const [a, b] = t.parties;
   const buf = await renderToBuffer(
     <Document>
@@ -43,10 +61,10 @@ export async function renderTemplate(t: Template, values: Record<string, string>
         ))}
       </Page>
       <Page size="A4" style={s.page}>
-        <Text>本契約の締結を証するため、本書の電子データを作成し、甲乙が記名押印又は署名する。</Text>
+        <Text>本契約の締結を証するため、本書の電子データを作成し、甲乙が記名押印{sealOnly ? "" : "又は署名"}する。</Text>
         <Text style={[s.abs, { left: 48, top: 180 }]}>{wrap(`甲(${a})\n${own}`, 34)}</Text>
-        <Text style={[s.abs, { left: 48, top: partnerAddress ? 270 : 330 }]}>{wrap(`乙(${b})\n${partnerAddress ? `${partnerAddress}\n` : ""}${partner}`, 34)}</Text>
-        <Text style={[s.abs, { left: 130, top: 405 }]}>署名</Text>
+        <Text style={[s.abs, { left: 48, top: sealOnly ? 270 : 330 }]}>{wrapParts([`乙(${b})`, partnerAddress, partner, partnerRep].filter(Boolean).join("\n"), 34)}</Text>
+        {!sealOnly && <Text style={[s.abs, { left: 130, top: 405 }]}>署名</Text>}
       </Page>
     </Document>,
   );
@@ -62,7 +80,7 @@ export async function renderOwnBlock(pdf: Uint8Array, pageIndex: number, own: { 
   const block = await renderToBuffer(
     <Document>
       <Page size="A4" style={s.page}>
-        <Text style={[s.abs, { left: 48, top: 214, fontSize: 8.5, lineHeight: 1.4 }]}>{wrap(lines, 40)}</Text>
+        <Text style={[s.abs, { left: 48, top: 214, fontSize: 8.5, lineHeight: 1.4 }]}>{wrapParts(lines, 40)}</Text>
       </Page>
     </Document>,
   );

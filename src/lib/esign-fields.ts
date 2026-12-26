@@ -3,8 +3,11 @@ export type FieldKey = "ownSeal" | "partnerSign" | "partnerSeal";
 export type Field = { page: number; x: number; y: number };
 export type Fields = Record<FieldKey, Field>;
 
-export type Party = { contactName: string; contactPhone: string; name: string; postalCode: string; address: string; phone: string; emails: string[] };
+export type Party = { contactName: string; contactPhone: string; name: string; representative?: string; postalCode: string; address: string; phone: string; emails: string[] };
 export const partyOf = (json: unknown) => (json as { party?: Party } | null)?.party ?? null;
+// 相手の情報を相手が入力する場合に、本文を作り直すための内容
+export type Draft = { key: string; values: Record<string, string>; byPartner: boolean };
+export const draftOf = (json: unknown) => (json as { tpl?: Draft } | null)?.tpl ?? null;
 export const emailList = (s: string | null) => (s ?? "").split(",").map((x) => x.trim()).filter(Boolean);
 
 export const FIELD_INFO: Record<FieldKey, { label: string; w: number; h: number }> = {

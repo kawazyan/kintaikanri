@@ -3,10 +3,11 @@
 import { useState } from "react";
 import { card, input, primary, secondary } from "@/components/esign/shell";
 import { SealInput } from "@/components/esign/seal-input";
+import { Address } from "@/components/esign/address";
 import { SubmitButton } from "@/components/submit-button";
 import type { OwnInfo } from "@/lib/esign-own";
 
-const LABELS: [keyof OwnInfo, string][] = [["name", "法人名"], ["representative", "代表者名（任意）"], ["postalCode", "郵便番号"], ["address", "住所"], ["phone", "電話番号"]];
+const LABELS: [keyof OwnInfo, string][] = [["name", "法人名"], ["representative", "代表者名"], ["postalCode", "郵便番号"], ["address", "住所"], ["phone", "電話番号"]];
 
 // 自社の法人名は変更不可(グレー表示)
 function FixedName({ name }: { name: string }) {
@@ -20,7 +21,7 @@ function Summary({ v }: { v: OwnInfo }) {
       <p className="font-black">{v.name}</p>
       {v.representative && <p>{v.representative}</p>}
       <p>〒{v.postalCode || none}</p>
-      <p>{v.address || <>住所：{none}</>}</p>
+      <p>{v.address ? <Address text={v.address} /> : <>住所：{none}</>}</p>
       <p>電話：{v.phone || none}</p>
     </div>
   );
@@ -45,7 +46,7 @@ export function OwnForIssue({ initial }: { initial: OwnInfo }) {
 
 // 承認するとき: 自社の印影と情報を確認してから締結する
 export function ApproveForm({ initial, saved, action }: { initial: OwnInfo; saved?: string; action: (formData: FormData) => void }) {
-  const complete = (x: OwnInfo) => Boolean(x.postalCode && x.address && x.phone);
+  const complete = (x: OwnInfo) => Boolean(x.representative && x.postalCode && x.address && x.phone);
   const [v, setV] = useState(initial);
   // 印影か情報が未登録なら、最初から入力欄を開く
   const [edit, setEdit] = useState(!saved || !complete(initial));
@@ -53,10 +54,10 @@ export function ApproveForm({ initial, saved, action }: { initial: OwnInfo; save
   return (
     <form action={action} className={`${card} space-y-3`}>
       <b className="block text-sm">自社（甲）の情報と印影</b>
-      <div className="flex items-start justify-between gap-3">
+      <div className="space-y-2">
         <Summary v={v} />
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {!edit && saved && <img src={saved} alt="自社の印影" className="h-24 w-24 shrink-0 object-contain" />}
+        {!edit && saved && <img src={saved} alt="自社の印影" className="ml-auto block h-24 w-24 object-contain" />}
       </div>
       {edit ? (
         <>

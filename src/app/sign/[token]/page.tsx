@@ -3,12 +3,14 @@ import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { isSigner } from "@/lib/esign";
 import { isDemoMode } from "@/lib/demo";
+import Link from "next/link";
+import { draftOf, partyOf } from "@/lib/esign-fields";
 import { SubmitButton } from "@/components/submit-button";
 import { EsignShell, card, input, primary, secondary } from "@/components/esign/shell";
 import { PdfView } from "@/components/esign/pdf-view";
 import { SealInput } from "@/components/esign/seal-input";
 import { SignPad } from "@/components/esign/sign-pad";
-import { sendCode, sign, verifyCode } from "./actions";
+import { fillParty, sendCode, sign, verifyCode } from "./actions";
 
 export const metadata: Metadata = { robots: { index: false, follow: false }, referrer: "no-referrer" };
 
@@ -17,15 +19,19 @@ const ERRORS: Record<string, string> = {
   wait: "送り直しは1分後にできます。",
   expired: "コードの期限切れか、間違いが5回になりました。もう一度コードを送ってください。",
   mail: "メールを送れませんでした。送付元にご連絡ください。",
-  input: "お名前・署名・印影・同意のすべてを入力してください。",
+  input: "お名前・印影・同意などの入力もれがあります。",
+  info: "すべての欄を入力してください。",
 };
 
-export default async function SignPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ step?: string; error?: string }> }) {
+export default async function SignPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ step?: string; error?: string; edit?: string }> }) {
   const { token } = await params;
-  const { step, error } = await searchParams;
-  const c = await prisma.contract.findUnique({ where: { token }, select: { id: true, title: true, status: true, signedAt: true, ownSealPng: true, company: { select: { name: true } }, partner: { select: { name: true } } } });
+  const { step, error, edit } = await searchParams;
+  const c = await prisma.contract.findUnique({ where: { token }, select: { id: true, title: true, status: true, signedAt: true, ownSealPng: true, fields: true, company: { select: { name: true } }, partner: { select: { name: true } } } });
   if (!c) return <EsignShell sub="電子契約" title="このページは開けません"><p className="text-sm">リンクが取り消されたか、間違っています。送付元にご確認ください。</p></EsignShell>;
-  const verified = await isSigner(c.id);
+  // こちらから発行した依頼は、リンクを開くだけで内容を確認できる(確認コードと署名なし)
+  const party = partyOf(c.fields);
+  const byPartner = Boolean(draftOf(c.fields)?.byPartner);
+  const verified = Boolean(party) || (await isSigner(c.id));
   const demoCode = isDemoMode() ? (await cookies()).get("esign_demo_code")?.value : undefined;
   const message = error ? <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{ERRORS[error] ?? "もう一度お試しください。"}</p> : null;
   const file = `/sign/${token}/file`;
@@ -60,25 +66,43 @@ export default async function SignPage({ params, searchParams }: { params: Promi
   }
   if (c.status === "SENT" && c.signedAt) {
     return (
-      <EsignShell sub="電子契約" title="署名を受け付けました">
+      <EsignShell sub="電子契約" title={party ? "捺印を受け付けました" : "署名を受け付けました"}>
         <p className="text-sm">{c.company.name}の承認後に締結となります。締結後、このページから締結済みPDFを保存できます。</p>
         <PdfView key="waiting" src={`${file}?waiting=1`} />
       </EsignShell>
     );
   }
+  if (party && byPartner && (!party.name || edit)) {
+    const items: [string, string, string][] = [["name", "法人名", party.name], ["representative", "代表者名", party.representative ?? ""], ["postalCode", "郵便番号", party.postalCode], ["address", "住所", party.address], ["phone", "電話番号", party.phone]];
+    return (
+      <EsignShell sub="電子契約" title="貴社の情報を入力">
+        <div className={card}>{c.company.name}から<br /><b>{c.title}</b>が届いています。</div>
+        {message}
+        <form action={fillParty.bind(null, token)} className="space-y-3">
+          {items.map(([name, label, value]) => <label key={name} className="block text-sm font-bold">{label}<input name={name} defaultValue={value} required className={input} /></label>)}
+          <SubmitButton className={primary}>入力して契約書を確認する</SubmitButton>
+        </form>
+      </EsignShell>
+    );
+  }
   return (
-    <EsignShell sub="電子契約" title="内容を確認して署名">
+    <EsignShell sub="電子契約" title={party ? "内容を確認して捺印" : "内容を確認して署名"}>
       <p className="text-sm">{c.partner.name} {c.title.includes("雇用") ? "様" : "御中"}</p>
       {message}
-      <PdfView src={file} />
+      {party && byPartner && <Link href={`/sign/${token}?edit=1`} className={secondary}>入力した情報を直す</Link>}
+      <PdfView key={c.partner.name} src={party ? `${file}?v=${encodeURIComponent(party.address + c.partner.name)}` : file} />
       <form action={sign.bind(null, token)} className="space-y-3">
-        <label className="block text-sm font-bold">ご担当者のお名前<input name="signerName" required maxLength={60} className={input} /></label>
-        <b className="block text-sm">署名(指で書く)</b>
-        <SignPad name="signature" />
+        <label className="block text-sm font-bold">ご担当者のお名前<input name="signerName" defaultValue={party?.contactName} required maxLength={60} className={input} /></label>
+        {!party && (
+          <>
+            <b className="block text-sm">署名(指で書く)</b>
+            <SignPad name="signature" />
+          </>
+        )}
         <b className="block text-sm">{c.title.includes("雇用") ? "ご本人の印影(認印)" : "会社の印影"}</b>
         <SealInput name="seal" companyName={c.partner.name} />
         <label className={`${card} flex items-center gap-2`}><input type="checkbox" name="agree" required />内容を確認し、同意します</label>
-        <SubmitButton className={primary}>{c.ownSealPng ? "署名・押印して締結する" : "署名・押印して送る"}</SubmitButton>
+        <SubmitButton className={primary}>{party ? "押印して送る" : c.ownSealPng ? "署名・押印して締結する" : "署名・押印して送る"}</SubmitButton>
       </form>
     </EsignShell>
   );

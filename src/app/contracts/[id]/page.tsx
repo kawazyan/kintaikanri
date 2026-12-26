@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireCompany, statusOf } from "@/lib/esign";
 import { isDemoMode } from "@/lib/demo";
+import { Address } from "@/components/esign/address";
 import { partyOf } from "@/lib/esign-fields";
 import { EsignShell, badge, card, jstTime, primary, secondary } from "@/components/esign/shell";
 import { PdfView } from "@/components/esign/pdf-view";
@@ -46,9 +47,15 @@ export default async function ContractPage({ params, searchParams }: { params: P
       {party && (
         <div className={`${card} text-sm`}>
           <b>相手先の情報</b>
-          <p>担当者：{party.contactName}（{party.contactPhone}）</p>
-          <p>〒{party.postalCode}　{party.address}</p>
-          <p>電話：{party.phone}</p>
+          {party.name ? (
+            <>
+              {party.contactName && <p>担当者：{party.contactName}（{party.contactPhone}）</p>}
+              {party.representative && <p>{party.representative}</p>}
+              <p>〒{party.postalCode}</p>
+              <p><Address text={party.address} /></p>
+              <p>電話：{party.phone}</p>
+            </>
+          ) : <p>先方の入力待ちです。</p>}
           <p className="break-all">メール：{party.emails.join("、")}</p>
         </div>
       )}
