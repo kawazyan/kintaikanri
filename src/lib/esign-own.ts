@@ -3,7 +3,7 @@ import { hashPassword, newToken } from "@/lib/esign";
 import { seedSamples } from "@/lib/esign-sample";
 
 // 自社(この勤怠システムを使う会社)の電子契約。ほかの法人の契約は混ざらない。
-export const OWN = { loginId: "joyxseed-own", name: "株式会社JOYXSEED（自社・デモ）" };
+export const OWN = { loginId: "joyxseed-own", name: "株式会社JOYXSEED" };
 
 // パスワードはだれにも分からない値(法人ログインでは入れない。管理画面からだけ開く)
 export async function ownCompany() {
