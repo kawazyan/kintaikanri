@@ -534,6 +534,11 @@ export async function buildInvoiceDraft(clientId: string, yearMonth: string, opt
       else warnings.push(`前の下書きで追加した${old.name}さんは、今回の稼働実績がない、または他の取引先の契約に当てはまるため、引き継げませんでした。`);
     }
   }
+  // 契約単価があるのに請求に載っていない人を、名前を出して警告する(シフトや打刻の漏れで、黙って抜けるのを防ぐ)。
+  const missing = [...new Set(activeShiftRules(terms, yearMonth).map((r) => r.staffName))].filter(
+    (name) => !statementStaff.some((x) => normName(x.name) === normName(name))
+  );
+  if (missing.length) warnings.push(`契約単価があるのに、請求に載っていない人がいます: ${missing.join("、")}。シフトと打刻を確認してください。`);
   const { conflicted } = ctx;
   if (conflicted.size) warnings.push(`次のシフトは2社以上の契約に当てはまるため、請求に含めていません。契約の店舗名を見直してください: ${[...conflicted].slice(0, 8).join(" / ")}`);
   if (!orders.length && !statementStaff.length) {

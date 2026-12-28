@@ -37,7 +37,7 @@ export default async function AdminDashboardPage() {
 
   const urgent = await loadUrgentItems();
   const newInvoiceCount = await prisma.receivedInvoice.count({ where: { confirmedAt: null } });
-  const urgentCount = urgent.unpaid.length + urgent.amountMissing.length;
+  const urgentCount = urgent.unpaid.length + urgent.amountMissing.length + urgent.orphanClocks.length;
   const yen = (n: number) => `¥${n.toLocaleString("ja-JP")}`;
   const nameOf = (n: string) => n.replace(/[\s\u3000]+/g, " ");
   const monthOf = (ym: string) => `${Number(ym.slice(5))}月分`;
@@ -109,6 +109,22 @@ export default async function AdminDashboardPage() {
                   <span className="min-w-0 flex-1">
                     {nameOf(i.name)} への支払い金額が未入力
                     <span className="ml-2 text-xs font-medium text-slate-500">({monthOf(i.closingYearMonth)}・支払日 {mdOf(i.paymentDate)})</span>
+                  </span>
+                  <ChevronRight size={18} className="shrink-0 text-red-300" />
+                </Link>
+              </li>
+            ))}
+            {urgent.orphanClocks.map((i) => (
+              <li key={`orphan-${i.staffId}-${i.yearMonth}`}>
+                <Link
+                  href="/admin/shifts"
+                  className="flex items-center gap-3 rounded-2xl border border-red-200 bg-white px-4 py-3 text-sm font-bold text-slate-900 active:translate-y-0.5"
+                >
+                  <span className="shrink-0 rounded-lg bg-amber-500 px-2 py-1 text-xs font-black text-white">シフトなし</span>
+                  <span className="min-w-0 flex-1">
+                    {nameOf(i.name)} の打刻がシフトに紐づいていません
+                    <span className="ml-2 font-black text-red-700">{i.days}日分</span>
+                    <span className="ml-2 text-xs font-medium text-slate-500">({monthOf(i.yearMonth)}・給与と請求から抜けます。シフトを登録してください)</span>
                   </span>
                   <ChevronRight size={18} className="shrink-0 text-red-300" />
                 </Link>

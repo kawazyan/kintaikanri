@@ -24,6 +24,11 @@ export type UnpaidItem = {
 
 export type AmountMissingItem = { staffId: string; name: string; closingYearMonth: string; paymentDate: Date };
 
+// ③打刻があるのにシフトに紐づいていない(先月・今月)。放置すると、給与と請求の両方から抜ける。
+// シフトを出さない運用の人(社員番号)は、打刻だけでも警告しない。00009=外崎さん。
+const NO_SHIFT_STAFF_CODES = ["00009"];
+export type OrphanClockItem = { staffId: string; name: string; yearMonth: string; days: number };
+
 export const AMOUNT_MISSING_FROM_DAY = 20; // 毎月この日以降に表示する
 
 const addMonth = (yearMonth: string, offset: number) => {
@@ -32,7 +37,7 @@ const addMonth = (yearMonth: string, offset: number) => {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 };
 
-export async function loadUrgentItems(now: Date = new Date()): Promise<{ unpaid: UnpaidItem[]; amountMissing: AmountMissingItem[] }> {
+export async function loadUrgentItems(now: Date = new Date()): Promise<{ unpaid: UnpaidItem[]; amountMissing: AmountMissingItem[]; orphanClocks: OrphanClockItem[] }> {
   const { start: todayStart, end: todayEnd } = jstDayRange(now);
   const unpaid: UnpaidItem[] = [];
 
@@ -94,5 +99,31 @@ export async function loadUrgentItems(now: Date = new Date()): Promise<{ unpaid:
       }
     }
   }
-  return { unpaid, amountMissing };
+  const orphans = await prisma.clockRecord.findMany({
+    where: {
+      shiftId: null,
+      timestamp: { gte: jstMonthRange(addMonth(currentJstYearMonth(now), -1)).start },
+      staff: { status: "ACTIVE", excludeFromPayroll: false, employeeCode: { notIn: NO_SHIFT_STAFF_CODES } },
+    },
+    select: { staffId: true, type: true, timestamp: true, staff: { select: { name: true } } },
+    orderBy: { timestamp: "asc" },
+  });
+  // 同じ日・同じ種類の打刻がすでにシフトに紐づいていれば、押し直しの重複なので数えない。
+  const linked = await prisma.clockRecord.findMany({
+    where: { shiftId: { not: null }, staffId: { in: [...new Set(orphans.map((r) => r.staffId))] }, timestamp: { gte: jstMonthRange(addMonth(currentJstYearMonth(now), -1)).start } },
+    select: { staffId: true, type: true, timestamp: true },
+  });
+  const dayTypeKey = (r: { staffId: string; type: string; timestamp: Date }) => `${r.staffId}:${toJstDateValue(r.timestamp)}:${r.type}`;
+  const linkedKeys = new Set(linked.map(dayTypeKey));
+  const byKey = new Map<string, { staffId: string; name: string; yearMonth: string; dates: Set<string> }>();
+  for (const r of orphans.filter((x) => !linkedKeys.has(dayTypeKey(x)))) {
+    const date = toJstDateValue(r.timestamp);
+    const key = `${r.staffId}:${date.slice(0, 7)}`;
+    const g = byKey.get(key) ?? { staffId: r.staffId, name: r.staff.name, yearMonth: date.slice(0, 7), dates: new Set<string>() };
+    g.dates.add(date);
+    byKey.set(key, g);
+  }
+  const orphanClocks = [...byKey.values()].map((g) => ({ staffId: g.staffId, name: g.name, yearMonth: g.yearMonth, days: g.dates.size }));
+
+  return { unpaid, amountMissing, orphanClocks };
 }
