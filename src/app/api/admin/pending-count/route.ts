@@ -10,10 +10,12 @@ export async function GET() {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
-  const [reportCount, requestCount] = await Promise.all([
+  const [reportCount, requestCount, receivedInvoiceCount] = await Promise.all([
     prisma.irregularReport.count({ where: { status: { not: "RESOLVED" } } }),
     prisma.shiftChangeRequest.count({ where: { status: "PENDING" } }),
+    // 届いたばかりで未確認の受取請求書
+    prisma.receivedInvoice.count({ where: { confirmedAt: null } }),
   ]);
 
-  return NextResponse.json({ count: reportCount + requestCount });
+  return NextResponse.json({ count: reportCount + requestCount, receivedInvoiceCount });
 }

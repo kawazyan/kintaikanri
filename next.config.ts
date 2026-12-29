@@ -17,6 +17,8 @@ const nextConfig: NextConfig = {
   // 請求書PDF生成(@react-pdf/renderer)がビルド時のトレース解析では拾われない
   // 実行時パスでフォント・画像ファイルを読むため、デプロイ時に確実に含める。
   outputFileTracingIncludes: {
+    // 受け取った請求書PDFの文字読み取り(日本語の文字対応表を実行時に読む)
+    "/send-invoice": ["./node_modules/pdfjs-dist/cmaps/**/*", "./node_modules/pdfjs-dist/standard_fonts/**/*", "./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs"],
     "/invoice/\\[id\\]/pdf": ["./src/assets/fonts/**/*", "./src/assets/invoice/**/*"],
   },
 };

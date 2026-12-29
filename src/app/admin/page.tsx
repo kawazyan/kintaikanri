@@ -36,6 +36,7 @@ export default async function AdminDashboardPage() {
     ]);
 
   const urgent = await loadUrgentItems();
+  const newInvoiceCount = await prisma.receivedInvoice.count({ where: { confirmedAt: null } });
   const urgentCount = urgent.unpaid.length + urgent.amountMissing.length;
   const yen = (n: number) => `¥${n.toLocaleString("ja-JP")}`;
   const nameOf = (n: string) => n.replace(/[\s\u3000]+/g, " ");
@@ -63,6 +64,14 @@ export default async function AdminDashboardPage() {
 
       <h1 className="kj-page-title">管理ダッシュボード</h1>
       <p className="mb-6 text-sm font-medium text-slate-600">勤怠・取引先・請求まで、ここからまとめて管理できます。</p>
+
+      {newInvoiceCount > 0 ? (
+        <Link href="/admin/received-invoices" className="mb-6 flex items-center gap-3 rounded-[24px] border-2 border-amber-500 bg-amber-50 p-4 text-slate-900 active:translate-y-0.5">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white"><ReceiptText size={20} /></span>
+          <span className="min-w-0 flex-1 font-black">請求書が届いています {newInvoiceCount}件<span className="block text-xs font-medium text-slate-600">内容を確認して確定してください</span></span>
+          <ChevronRight size={18} className="shrink-0 text-amber-600" />
+        </Link>
+      ) : null}
 
       {urgentCount > 0 ? (
         <section className="mb-6 rounded-[24px] border-2 border-red-500 bg-red-50 p-4 shadow-[0_10px_26px_rgba(220,38,38,.18)] sm:p-5" aria-label="急ぎ案件">

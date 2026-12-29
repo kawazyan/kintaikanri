@@ -6,6 +6,7 @@ import { WORK_TYPE_LABEL } from "@/lib/carriers";
 import { sendLinePush } from "@/lib/line";
 import { sendDailyShiftSummary, sendUpcomingShiftAlerts } from "@/lib/line-schedule";
 import { sendPaydayNotice } from "@/lib/payday-notify";
+import { sendReceivedInvoiceReminder } from "@/lib/received-invoice";
 
 export const dynamic = "force-dynamic";
 
@@ -36,8 +37,12 @@ export async function GET(req: NextRequest) {
     console.error("payday notice failed", e);
     return "failed" as const;
   });
+  const receivedInvoice = await sendReceivedInvoiceReminder(now).catch((e) => {
+    console.error("received invoice reminder failed", e);
+    return "failed" as const;
+  });
   if (!NO_SHOW_ALERT_ENABLED) {
-    return NextResponse.json({ checked: 0, sent: 0, lineSent: 0, lineFailed: 0, noShowAlert: "disabled", preShiftLineSent: upcoming.sent, preShiftLineFailed: upcoming.failed, dailySummary, payday });
+    return NextResponse.json({ checked: 0, sent: 0, lineSent: 0, lineFailed: 0, noShowAlert: "disabled", preShiftLineSent: upcoming.sent, preShiftLineFailed: upcoming.failed, dailySummary, payday, receivedInvoice });
   }
   const deadline = new Date(now.getTime() - GRACE_PERIOD_MS);
   const earliest = new Date(now.getTime() - LOOKBACK_MS);
@@ -96,5 +101,5 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  return NextResponse.json({ checked: overdueShifts.length, sent, lineSent, lineFailed, preShiftLineSent: upcoming.sent, preShiftLineFailed: upcoming.failed, dailySummary, payday });
+  return NextResponse.json({ checked: overdueShifts.length, sent, lineSent, lineFailed, preShiftLineSent: upcoming.sent, preShiftLineFailed: upcoming.failed, dailySummary, payday, receivedInvoice });
 }
