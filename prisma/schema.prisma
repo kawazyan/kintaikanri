@@ -1104,6 +1104,7 @@ model ReceivedInvoice {
   fileData       Bytes
   fileHash       String    @unique
   vendorName     String?
+  contactName    String? // 送った人が入れる担当者名
   amount         Int? // 税込(円)
   dueDate        String? // 支払期限
   payDate        String? // 支払予定日

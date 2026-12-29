@@ -34,8 +34,8 @@ export async function notifyReceivedInvoice(id: string) {
       urgent ? "【請求書が届きました・期限が近いです】" : "【請求書が届きました】",
       `取引先: ${inv.vendorName ?? "未入力"}`,
       `金額: ${yen(inv.amount)}`,
-      `支払期限: ${inv.dueDate ? dateLabel(inv.dueDate) : "未入力"}`,
-      "※まだ未確認です。内容を確認してください。",
+      ...(inv.dueDate ? [`支払期限: ${dateLabel(inv.dueDate)}`] : []),
+      "支払い期限や内訳を確認して承認してください",
       ADMIN_URL,
     ];
     if ((await sendLinePush(group, lines.join("\n"), `received-invoice:${id}`)) && urgent) {

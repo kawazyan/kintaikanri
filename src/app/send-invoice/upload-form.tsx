@@ -20,6 +20,7 @@ const ACCEPT = ["application/pdf", "image/jpeg", "image/png"];
 
 export function UploadForm() {
   const [files, setFiles] = useState<File[]>([]);
+  const [contactName, setContactName] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
 
@@ -71,6 +72,7 @@ export function UploadForm() {
           break;
         }
         body.set("file", small);
+        body.set("contactName", contactName);
         last = await uploadInvoice(body);
         if (!last.ok) break;
       }
@@ -80,6 +82,7 @@ export function UploadForm() {
     setResult(last);
     if (last.ok) {
       setFiles([]);
+      setContactName("");
       formEl.reset();
     }
     setBusy(false);
@@ -87,6 +90,18 @@ export function UploadForm() {
 
   return (
     <form onSubmit={send} className="mt-6">
+      <label className="mb-4 block text-sm font-bold text-[#1e293b]">
+        担当者名(必須)
+        <input
+          type="text"
+          value={contactName}
+          onChange={(e) => setContactName(e.target.value)}
+          required
+          maxLength={50}
+          autoComplete="name"
+          className="mt-2 block w-full rounded-xl border-2 border-[#94a3b8] bg-white px-3 py-3 text-base font-normal text-[#1e293b]"
+        />
+      </label>
       <p className="text-sm font-bold text-[#1e293b]">請求書ファイル(PDF・写真)</p>
       <label
         className={`mt-2 block cursor-pointer rounded-xl border-2 border-dashed p-8 text-center focus-within:ring-2 focus-within:ring-[#16386b] ${dragging ? "border-[#16386b] bg-[#e8eefb]" : "border-[#94a3b8]"}`}
@@ -108,7 +123,7 @@ export function UploadForm() {
           ))}
         </ul>
       )}
-      <button type="submit" disabled={busy || !files.length} className="mt-5 w-full rounded-xl bg-[#16386b] py-4 text-lg font-bold text-white disabled:opacity-40">
+      <button type="submit" disabled={busy || !files.length || !contactName.trim()} className="mt-5 w-full rounded-xl bg-[#16386b] py-4 text-lg font-bold text-white disabled:opacity-40">
         {busy ? "送信中…" : "送信する"}
       </button>
       {result && (

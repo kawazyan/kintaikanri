@@ -22,6 +22,8 @@ export async function uploadInvoice(form: FormData): Promise<{ ok: boolean; mess
   const file = form.get("file");
   if (!(file instanceof File) || !file.size) return { ok: false, message: "ファイルを選んでください。" };
   if (file.size > MAX_BYTES) return { ok: false, message: "ファイルが大きすぎます(3.5MBまで)。" };
+  const contactName = String(form.get("contactName") ?? "").trim().slice(0, 50);
+  if (!contactName) return { ok: false, message: "担当者名を入力してください。" };
   const data = Buffer.from(await file.arrayBuffer());
   const mimeType = sniff(data);
   if (!mimeType) return { ok: false, message: "PDFか写真(JPEG・PNG)を選んでください。" };
@@ -44,7 +46,7 @@ export async function uploadInvoice(form: FormData): Promise<{ ok: boolean; mess
     }
   }
   const created = await prisma.receivedInvoice.create({
-    data: { fileName: file.name.slice(0, 120) || "invoice", mimeType, fileData: data, fileHash, ...parsed },
+    data: { fileName: file.name.slice(0, 120) || "invoice", mimeType, fileData: data, fileHash, contactName, ...parsed },
     select: { id: true },
   });
   await notifyReceivedInvoice(created.id);
