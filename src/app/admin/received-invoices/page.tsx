@@ -46,6 +46,7 @@ export default async function ReceivedInvoicesPage() {
               {i.paidDate ? "支払済" : i.confirmedAt ? "未払い" : "要確認"}
             </p>
           </div>
+          {i.contactName && <p className="text-sm text-[#475569]">担当者 {i.contactName}</p>}
           <p className="text-2xl font-extrabold">{i.amount === null ? "金額 未入力" : yen(i.amount)}</p>
           <p className="text-sm text-[#475569]">
             支払期限 {i.dueDate ? dateLabel(i.dueDate) : "未入力"}
