@@ -1,6 +1,7 @@
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { dateLabel } from "@/lib/received-invoice";
+import { matchVendorClient } from "@/lib/received-invoice-client";
 import { AdminNav } from "../admin-nav";
 import { confirmInvoice, deleteInvoice, setPaid } from "./actions";
 import { DeleteButton } from "./delete-button";
@@ -9,9 +10,15 @@ const yen = (n: number) => `${n.toLocaleString("ja-JP")}円`;
 const input = "mt-1 w-full rounded-lg border border-[#94a3b8] bg-white px-3 py-2 text-[#1e293b]";
 const button = "rounded-lg border-2 border-[#16386b] bg-white px-3 py-1.5 text-sm font-bold text-[#16386b]";
 
-export default async function ReceivedInvoicesPage() {
+export default async function ReceivedInvoicesPage({ searchParams }: { searchParams: Promise<{ client?: string }> }) {
   await requireAdmin();
-  const all = await prisma.receivedInvoice.findMany({ orderBy: { createdAt: "desc" }, omit: { fileData: true } });
+  const { client: clientId } = await searchParams;
+  const [every, clients] = await Promise.all([
+    prisma.receivedInvoice.findMany({ orderBy: { createdAt: "desc" }, omit: { fileData: true } }),
+    prisma.client.findMany({ select: { id: true, name: true, invoiceRegNo: true }, orderBy: { name: "asc" } }),
+  ]);
+  const only = clients.find((c) => c.id === clientId);
+  const all = only ? every.filter((i) => i.clientId === only.id) : every;
   const pending = all.filter((i) => !i.confirmedAt);
   const unpaid = all.filter((i) => i.confirmedAt && !i.paidDate).sort((a, b) => a.payDate!.localeCompare(b.payDate!));
   const paid = all.filter((i) => i.paidDate).sort((a, b) => b.paidDate!.localeCompare(a.paidDate!));
@@ -20,9 +27,15 @@ export default async function ReceivedInvoicesPage() {
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-8">
-      <AdminNav receivedCount={pending.length} />
+      <AdminNav receivedCount={every.filter((i) => !i.confirmedAt).length} />
       <h1 className="kj-page-title">受取請求書</h1>
       <p className="mt-1 text-sm text-[#475569]">他社に送るアップロード用URL: <a className="font-bold underline" href="/send-invoice">/send-invoice</a></p>
+
+      {only && (
+        <p className="mt-3 rounded-xl border-2 border-[#16386b] bg-white px-4 py-2 font-bold text-[#16386b]">
+          {only.name} の請求書だけを表示中　<a className="underline" href="/admin/received-invoices">全部を見る</a>
+        </p>
+      )}
 
       <section className="mt-4 rounded-2xl border-2 border-[#cbd5e1] bg-white p-5">
         <p className="text-sm font-bold text-[#475569]">未払い合計(確定した{unpaid.length}件)</p>
@@ -43,6 +56,7 @@ export default async function ReceivedInvoicesPage() {
               {i.paidDate ? "支払済" : i.confirmedAt ? "未払い" : "要確認"}
             </p>
           </div>
+          {i.registrationNo && <p className="text-sm text-[#475569]">登録番号 {i.registrationNo}</p>}
           {i.contactName && <p className="text-sm text-[#475569]">担当者 {i.contactName}</p>}
           <p className="text-2xl font-extrabold">{i.amount === null ? "金額 未入力" : yen(i.amount)}</p>
           <p className="text-sm text-[#475569]">
@@ -64,7 +78,15 @@ export default async function ReceivedInvoicesPage() {
             <summary className="cursor-pointer text-sm font-bold">{i.confirmedAt ? "内容を直す" : "内容を確認して確定"}</summary>
             <form action={confirmInvoice} className="mt-2 grid gap-2 text-sm font-bold">
               <input type="hidden" name="id" value={i.id} />
-              <label>取引先<input name="vendorName" required defaultValue={i.vendorName ?? ""} className={input} /></label>
+              <label>取引先一覧との紐づけ
+                <select name="clientId" defaultValue={i.clientId ?? matchVendorClient(clients, i.registrationNo, i.vendorName)?.id ?? ""} className={input}>
+                  <option value="">自動で紐づけ(なければ登録)</option>
+                  <option value="new">新しい支払先として登録</option>
+                  {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </label>
+              <label>会社名<input name="vendorName" required defaultValue={i.vendorName ?? ""} className={input} /></label>
+              <label>インボイス登録番号(T＋13桁・なければ空欄)<input name="registrationNo" defaultValue={i.registrationNo ?? ""} pattern="[TtＴｔ][0-9０-９ \-]{13,}" className={input} /></label>
               <label>金額(税込)<input name="amount" required inputMode="numeric" defaultValue={i.amount?.toLocaleString("ja-JP") ?? ""} className={input} /></label>
               <label>支払期限<input type="date" name="dueDate" required defaultValue={i.dueDate ?? ""} className={input} /></label>
               <label>支払予定日(空欄なら期限と同じ)<input type="date" name="payDate" defaultValue={i.payDate ?? ""} className={input} /></label>

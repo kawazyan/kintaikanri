@@ -11,7 +11,7 @@ import { EstimateForm } from "../estimate-form";
 export default async function NewEstimatePage() {
   await requireAdmin();
   const [clients, admins] = await Promise.all([
-    prisma.client.findMany({ where: { active: true }, orderBy: { name: "asc" } }),
+    prisma.client.findMany({ where: { active: true, vendorOnly: false }, orderBy: { name: "asc" } }),
     prisma.adminEmail.findMany({ select: { email: true } }),
   ]);
   const cc = admins.length ? `（CC: ${admins.map((a) => a.email).join(", ")}）` : "";

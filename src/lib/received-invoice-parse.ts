@@ -1,7 +1,7 @@
 // 請求書PDFの文字から、取引先・金額(税込)・支払期限を拾う(AIは使わない)。
 // 迷う場合(候補が複数など)は null にして、管理者が手で入力する。
 
-export type ParsedInvoice = { vendorName: string | null; amount: number | null; dueDate: string | null };
+export type ParsedInvoice = { vendorName: string | null; amount: number | null; dueDate: string | null; registrationNo: string | null };
 
 const unique = <T>(list: T[]) => (new Set(list).size === 1 ? list[0] : null);
 const squash = (s: string) => s.replace(/\s+/g, "");
@@ -80,7 +80,11 @@ function findVendor(lines: string[]): string | null {
   return unique(found);
 }
 
+function findRegNo(lines: string[]): string | null {
+  return unique(lines.flatMap((l) => [...l.matchAll(/(?<![A-Za-z])T[ -]?\d(?:[ -]?\d){12}(?![ -]?\d)/g)].map((m) => m[0].replace(/[ -]/g, ""))));
+}
+
 export function parseInvoiceText(text: string): ParsedInvoice {
   const lines = text.normalize("NFKC").split("\n").map((l) => l.trim()).filter(Boolean);
-  return { vendorName: findVendor(lines), amount: findAmount(lines), dueDate: findDueDate(lines) };
+  return { vendorName: findVendor(lines), amount: findAmount(lines), dueDate: findDueDate(lines), registrationNo: findRegNo(lines) };
 }

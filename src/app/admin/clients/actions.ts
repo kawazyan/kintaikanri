@@ -87,3 +87,11 @@ export async function adminRevokeClientViewToken(clientId: string) {
   await prisma.clientViewToken.updateMany({ where: { clientId, active: true }, data: { active: false, revokedAt: new Date() } });
   revalidatePath("/admin/clients");
 }
+
+// 支払先のみ(請求書・見積書の会社選びに出さない)の切り替え。
+export async function adminSetVendorOnly(clientId: string, vendorOnly: boolean) {
+  await requireAdmin();
+  await prisma.client.update({ where: { id: clientId }, data: { vendorOnly } });
+  revalidatePath("/admin/clients");
+  revalidatePath("/admin/invoices");
+}
