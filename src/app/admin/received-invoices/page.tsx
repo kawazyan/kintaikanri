@@ -1,14 +1,48 @@
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { dateLabel } from "@/lib/received-invoice";
-import { matchVendorClient } from "@/lib/received-invoice-client";
 import { AdminNav } from "../admin-nav";
-import { confirmInvoice, deleteInvoice, setPaid } from "./actions";
+import { confirmInvoice, deleteInvoice, linkClient, registerClient, setPaid } from "./actions";
 import { DeleteButton } from "./delete-button";
 
 const yen = (n: number) => `${n.toLocaleString("ja-JP")}円`;
 const input = "mt-1 w-full rounded-lg border border-[#94a3b8] bg-white px-3 py-2 text-[#1e293b]";
 const button = "rounded-lg border-2 border-[#16386b] bg-white px-3 py-1.5 text-sm font-bold text-[#16386b]";
+
+// 受け取った請求書を取引先一覧とつなぐ2つのボタン。
+function ClientLink({ invoice: i, clients }: { invoice: { id: string; clientId: string | null; vendorName: string | null }; clients: { id: string; name: string }[] }) {
+  const linked = clients.find((c) => c.id === i.clientId);
+  const summary = "cursor-pointer list-none rounded-lg border-2 border-[#16386b] bg-white px-3 py-2 text-center text-sm font-bold text-[#16386b]";
+  const submit = "rounded-lg bg-[#16386b] py-2.5 text-sm font-bold text-white";
+  return (
+    <div className="mt-3 grid gap-2">
+      {linked && <p className="text-sm font-bold text-[#2e7d32]">取引先一覧: {linked.name} に紐づけ済み</p>}
+      <details>
+        <summary className={summary}>{linked ? "別の取引先に変える" : "登録してある取引先と紐づける"}</summary>
+        <form action={linkClient} className="mt-2 grid gap-2 text-sm font-bold">
+          <input type="hidden" name="id" value={i.id} />
+          <label>取引先を選ぶ
+            <select name="clientId" required defaultValue={i.clientId ?? ""} className={input}>
+              <option value="" disabled>選んでください</option>
+              {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </label>
+          <button type="submit" className={submit}>紐づける</button>
+        </form>
+      </details>
+      {!linked && (
+        <details>
+          <summary className={summary}>新しい取引先として登録する</summary>
+          <form action={registerClient} className="mt-2 grid gap-2 text-sm font-bold">
+            <input type="hidden" name="id" value={i.id} />
+            <label>会社名<input name="vendorName" required defaultValue={i.vendorName ?? ""} className={input} /></label>
+            <button type="submit" className={submit}>取引先一覧に追加する</button>
+          </form>
+        </details>
+      )}
+    </div>
+  );
+}
 
 export default async function ReceivedInvoicesPage({ searchParams }: { searchParams: Promise<{ client?: string }> }) {
   await requireAdmin();
@@ -49,7 +83,7 @@ export default async function ReceivedInvoicesPage({ searchParams }: { searchPar
       {all.length === 0 && <p className="mt-6 text-sm text-[#475569]">まだ届いていません。</p>}
 
       {[...pending, ...unpaid, ...paid].map((i) => (
-        <section key={i.id} className={`mt-3 rounded-2xl border-2 p-4 text-[#1e293b] ${i.confirmedAt ? "border-[#cbd5e1] bg-white" : "border-[#f59e0b] bg-[#fff6e0]"}`}>
+        <section key={i.id} className={`mt-3 rounded-2xl border-2 p-4 text-[#1e293b] ${i.confirmedAt ? "border-[#cbd5e1] bg-white" : "border-[#3b82f6] bg-[#e3efff]"}`}>
           <div className="flex items-start justify-between gap-3">
             <p className="font-bold">{i.vendorName ?? "取引先 未入力"}</p>
             <p className={`shrink-0 text-sm font-bold ${i.paidDate ? "text-[#2e7d32]" : i.confirmedAt ? "text-[#c62828]" : "text-[#b26a00]"}`}>
@@ -74,17 +108,11 @@ export default async function ReceivedInvoicesPage({ searchParams }: { searchPar
               </form>
             )}
           </div>
+          <ClientLink invoice={i} clients={clients} />
           <details className="mt-3" open={!i.confirmedAt}>
             <summary className="cursor-pointer text-sm font-bold">{i.confirmedAt ? "内容を直す" : "内容を確認して確定"}</summary>
             <form action={confirmInvoice} className="mt-2 grid gap-2 text-sm font-bold">
               <input type="hidden" name="id" value={i.id} />
-              <label>取引先一覧との紐づけ
-                <select name="clientId" defaultValue={i.clientId ?? matchVendorClient(clients, i.registrationNo, i.vendorName)?.id ?? ""} className={input}>
-                  <option value="">自動で紐づけ(なければ登録)</option>
-                  <option value="new">新しい支払先として登録</option>
-                  {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
-              </label>
               <label>会社名<input name="vendorName" required defaultValue={i.vendorName ?? ""} className={input} /></label>
               <label>インボイス登録番号(T＋13桁・なければ空欄)<input name="registrationNo" defaultValue={i.registrationNo ?? ""} pattern="[TtＴｔ][0-9０-９ \-]{13,}" className={input} /></label>
               <label>金額(税込)<input name="amount" required inputMode="numeric" defaultValue={i.amount?.toLocaleString("ja-JP") ?? ""} className={input} /></label>
