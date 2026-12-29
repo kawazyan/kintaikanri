@@ -12,6 +12,7 @@ export default async function ClientsPage() {
     prisma.client.findMany({
       include: {
         _count: { select: { workOrders: true, invoices: true } },
+        receivedInvoices: { where: { confirmedAt: { not: null } }, select: { amount: true, paidDate: true } },
         viewTokens: { where: { active: true }, select: { token: true }, take: 1 },
       },
       orderBy: { updatedAt: "desc" },
@@ -26,7 +27,7 @@ export default async function ClientsPage() {
     <AddClientForm />
 
     <section className="mt-6"><div className="mb-3 flex items-end justify-between"><div><p className="text-xs font-black tracking-widest text-slate-400">CLIENTS</p><h2 className="text-lg font-black">取引先一覧</h2></div><span className="text-sm font-black text-slate-400">{clients.length}社</span></div>
-      <ClientsList clients={clients.map(({ viewTokens, ...c }) => ({ ...c, viewUrl: viewTokens[0] ? `${baseUrl}/watch/${viewTokens[0].token}` : null }))} />
+      <ClientsList clients={clients.map(({ viewTokens, receivedInvoices, ...c }) => ({ ...c, received: { count: receivedInvoices.length, unpaid: receivedInvoices.filter((i) => !i.paidDate).reduce((s, i) => s + (i.amount ?? 0), 0), paid: receivedInvoices.filter((i) => i.paidDate).reduce((s, i) => s + (i.amount ?? 0), 0) }, viewUrl: viewTokens[0] ? `${baseUrl}/watch/${viewTokens[0].token}` : null }))} />
     </section>
   </main>;
 }

@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { parseInvoiceText, type ParsedInvoice } from "@/lib/received-invoice-parse";
 import { extractPdfText } from "@/lib/received-invoice-text";
 import { notifyReceivedInvoice } from "@/lib/received-invoice";
+import { matchVendorClient } from "@/lib/received-invoice-client";
 import { toJstDateValue } from "@/lib/time";
 
 const MAX_BYTES = 3.5 * 1024 * 1024;
@@ -37,7 +38,7 @@ export async function uploadInvoice(form: FormData): Promise<{ ok: boolean; mess
     return { ok: false, message: "現在受け付けできません。担当者へご連絡ください。" };
   }
 
-  let parsed: ParsedInvoice = { vendorName: null, amount: null, dueDate: null };
+  let parsed: ParsedInvoice = { vendorName: null, amount: null, dueDate: null, registrationNo: null };
   if (mimeType === "application/pdf") {
     try {
       parsed = parseInvoiceText(await extractPdfText(data));
@@ -45,8 +46,11 @@ export async function uploadInvoice(form: FormData): Promise<{ ok: boolean; mess
       console.error("received invoice read failed", e);
     }
   }
+  // 登録済みの取引先なら、紐づけて会社名を揃える
+  const clients = await prisma.client.findMany({ select: { id: true, name: true, invoiceRegNo: true } });
+  const client = matchVendorClient(clients, parsed.registrationNo, parsed.vendorName);
   const created = await prisma.receivedInvoice.create({
-    data: { fileName: file.name.slice(0, 120) || "invoice", mimeType, fileData: data, fileHash, contactName, ...parsed },
+    data: { fileName: file.name.slice(0, 120) || "invoice", mimeType, fileData: data, fileHash, contactName, ...parsed, ...(client && { clientId: client.id, vendorName: client.name }) },
     select: { id: true },
   });
   await notifyReceivedInvoice(created.id);

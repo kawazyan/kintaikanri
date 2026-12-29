@@ -29,6 +29,7 @@ export async function registerClientForSentEstimate(estimateId: string, sentTo: 
   const found = findExistingClient(clients, name, sentTo);
   if (found) {
     await prisma.estimate.update({ where: { id: estimateId }, data: { clientId: found.id } });
+    await prisma.client.update({ where: { id: found.id }, data: { vendorOnly: false } });
     return { status: "linked", name: found.name };
   }
 

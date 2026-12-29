@@ -32,7 +32,7 @@ function Section({ title, hint, rows, empty }: { title: string; hint: string; ro
 export default async function InvoicesPage() {
   await requireAdmin();
   const [clients, invoices] = await Promise.all([
-    prisma.client.findMany({ where: { active: true }, orderBy: { name: "asc" } }),
+    prisma.client.findMany({ where: { active: true, vendorOnly: false }, orderBy: { name: "asc" } }),
     prisma.invoice.findMany({ include: { client: true }, orderBy: { createdAt: "desc" }, take: 300 }),
   ]);
 

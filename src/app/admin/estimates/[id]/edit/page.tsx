@@ -15,7 +15,7 @@ export default async function EditEstimatePage({ params }: { params: Promise<{ i
 
   const [clients, admins] = await Promise.all([
     // 取引先が無効になっていても、この見積書の取引先は選べるようにする。
-    prisma.client.findMany({ where: { OR: [{ active: true }, ...(e.clientId ? [{ id: e.clientId }] : [])] }, orderBy: { name: "asc" } }),
+    prisma.client.findMany({ where: { OR: [{ active: true, vendorOnly: false }, ...(e.clientId ? [{ id: e.clientId }] : [])] }, orderBy: { name: "asc" } }),
     prisma.adminEmail.findMany({ select: { email: true } }),
   ]);
   const cc = admins.length ? `（CC: ${admins.map((a) => a.email).join(", ")}）` : "";

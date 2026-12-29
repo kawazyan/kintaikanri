@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Building2, Copy, Eye, Mail, Phone, UserRound } from "lucide-react";
-import { adminBulkDeleteClients, adminIssueClientViewToken, adminRevokeClientViewToken } from "./actions";
+import { adminBulkDeleteClients, adminIssueClientViewToken, adminRevokeClientViewToken, adminSetVendorOnly } from "./actions";
 import { openSignedContracts } from "./esign-actions";
 
 type ClientRow = {
@@ -16,6 +16,9 @@ type ClientRow = {
   email: string | null;
   _count: { workOrders: number; invoices: number };
   viewUrl: string | null; // 出退勤の閲覧専用ページのURL(未発行はnull)
+  invoiceRegNo: string | null;
+  vendorOnly: boolean;
+  received: { count: number; unpaid: number; paid: number };
 };
 
 // 取引先に渡す「出退勤の閲覧専用ページ」のURL。グループLINEなどに1回貼って案内する。
@@ -86,7 +89,7 @@ export function ClientsList({ clients }: { clients: ClientRow[] }) {
 
   function handleBulkDelete() {
     if (!selected.size) return;
-    if (!window.confirm(`選択した${selected.size}社を削除します。稼働依頼・請求書が紐付いた取引先は削除されません。元に戻せません。削除しますか？`)) return;
+    if (!window.confirm(`選択した${selected.size}社を削除します。稼働依頼・請求書(受け取った分も含む)が紐付いた取引先は削除されません。元に戻せません。削除しますか？`)) return;
     startTransition(async () => {
       const result = await adminBulkDeleteClients([...selected]);
       setSelected(new Set());
@@ -126,7 +129,8 @@ export function ClientsList({ clients }: { clients: ClientRow[] }) {
                   <Building2 size={20} />
                 </span>
                 <div>
-                  <h3 className="font-black">{c.name}</h3>
+                  <h3 className="font-black">{c.name}{c.vendorOnly && <span className="ml-2 rounded-full bg-[#fff6e0] px-2 py-0.5 text-xs text-[#b26a00]">支払先</span>}</h3>
+                  {c.invoiceRegNo && <p className="text-xs font-bold text-slate-500">登録番号 {c.invoiceRegNo}</p>}
                   <p className="text-xs font-bold text-slate-400">
                     稼働依頼 {c._count.workOrders}件 ・ 請求 {c._count.invoices}件
                   </p>
@@ -152,12 +156,23 @@ export function ClientsList({ clients }: { clients: ClientRow[] }) {
                 </p>
               )}
             </div>
+            {c.received.count > 0 && (
+              <Link href={`/admin/received-invoices?client=${c.id}`} className="mt-4 block rounded-2xl border-2 border-[#16386b] px-4 py-3 text-sm font-black text-[#14283b]">
+                受け取った請求書 {c.received.count}件
+                <span className="mt-1 block">未払い <span className="text-[#c62828]">{c.received.unpaid.toLocaleString("ja-JP")}円</span> ／ 支払済 {c.received.paid.toLocaleString("ja-JP")}円</span>
+              </Link>
+            )}
+            <button type="button" disabled={pending} onClick={() => startTransition(async () => { await adminSetVendorOnly(c.id, !c.vendorOnly); router.refresh(); })} className="mt-3 rounded-lg border bg-white px-3 py-1.5 text-xs font-black text-slate-600 disabled:opacity-50">
+              {c.vendorOnly ? "請求先としても使う" : "支払先のみにする"}
+            </button>
+            {!c.vendorOnly && <>
             <Link href={`/admin/clients/${c.id}/contracts`} className="mt-4 block rounded-2xl bg-[#14283b] px-4 py-3 text-center text-sm font-black text-white">契約(スタッフ×店舗×単価)を登録・確認</Link>
             <Link href={`/admin/clients/${c.id}/branches`} className="mt-2 block rounded-2xl border border-[#14283b] px-4 py-3 text-center text-sm font-black text-[#14283b]">請求先（店舗ごとの宛先）を登録・確認</Link>
             <form action={openSignedContracts.bind(null, c.id)}>
               <button type="submit" className="mt-2 block w-full rounded-2xl bg-[#14283b] px-4 py-3 text-center text-sm font-black text-white">締結済契約書</button>
             </form>
             <ViewUrlBox client={c} />
+            </>}
           </article>
         ))}
         {!clients.length && (
