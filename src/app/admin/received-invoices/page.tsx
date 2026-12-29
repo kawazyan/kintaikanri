@@ -86,7 +86,7 @@ export default async function ReceivedInvoicesPage({ searchParams }: { searchPar
       {all.length === 0 && <p className="mt-6 text-sm text-[#475569]">まだ届いていません。</p>}
 
       {[...pending, ...unpaid, ...paid].map((i) => (
-        <section key={i.id} className={`mt-3 rounded-2xl border-2 p-4 text-[#1e293b] ${i.confirmedAt ? "border-[#cbd5e1] bg-white" : "border-[#3b82f6] bg-[#e3efff]"}`}>
+        <section key={i.id} className={`mt-3 rounded-2xl border-2 p-4 text-[#1e293b] ${i.confirmedAt ? "border-[#3b82f6] bg-[#e3efff]" : "border-[#f59e0b] bg-[#fff6e0]"}`}>
           <div className="flex items-start justify-between gap-3">
             <p className="font-bold">{i.vendorName ?? "取引先 未入力"}</p>
             <p className={`shrink-0 text-sm font-bold ${i.paidDate ? "text-[#2e7d32]" : i.confirmedAt ? "text-[#c62828]" : "text-[#b26a00]"}`}>
