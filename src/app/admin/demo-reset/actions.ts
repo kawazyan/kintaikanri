@@ -25,7 +25,8 @@ export async function resetDemoData() {
       if (!esign[0]?.t) await tx.$executeRawUnsafe(ESIGN_SCHEMA_SQL);
       await tx.$executeRawUnsafe(`TRUNCATE "ContractEvent", "Contract", "ContractPartner", "ContractCompany"`);
       // 受取請求書の表(無ければ作る)と見本データ
-      for (const sql of RECEIVED_INVOICE_SCHEMA_SQL) await tx.$executeRawUnsafe(sql);
+      const received = await tx.$queryRawUnsafe<{ t: string | null }[]>(`SELECT to_regclass('"ReceivedInvoice"')::text AS t`);
+      if (!received[0]?.t) for (const sql of RECEIVED_INVOICE_SCHEMA_SQL) await tx.$executeRawUnsafe(sql);
       await tx.receivedInvoice.deleteMany();
       await tx.receivedInvoice.createMany({ data: demoReceivedInvoices(new Date()) });
     },

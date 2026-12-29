@@ -9,6 +9,9 @@ const yen = (n: number) => `${n.toLocaleString("ja-JP")}円`;
 const input = "mt-1 w-full rounded-lg border border-[#94a3b8] bg-white px-3 py-2 text-[#1e293b]";
 const button = "rounded-lg border-2 border-[#16386b] bg-white px-3 py-1.5 text-sm font-bold text-[#16386b]";
 
+// デモは管理画面がログイン不要で cookies を読まないため、ビルド時の静的生成を止める。
+export const dynamic = "force-dynamic";
+
 export default async function ReceivedInvoicesPage() {
   await requireAdmin();
   const all = await prisma.receivedInvoice.findMany({ orderBy: { createdAt: "desc" }, omit: { fileData: true } });
