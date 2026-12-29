@@ -1238,3 +1238,21 @@ model ContractEvent {
 
   @@index([contractId])
 }
+
+// 他社から K.J 宛てにアップロードされた請求書(当社が支払う側)。日付は JST の "YYYY-MM-DD" 文字列。
+model ReceivedInvoice {
+  id             String    @id @default(cuid())
+  fileName       String
+  mimeType       String
+  fileData       Bytes
+  fileHash       String    @unique
+  vendorName     String?
+  amount         Int? // 税込(円)
+  dueDate        String? // 支払期限
+  payDate        String? // 支払予定日
+  paidDate       String? // 支払った日
+  confirmedAt    DateTime? // 管理者が内容を確定した日時(自動読み取りだけの状態は null)
+  remindedAt     DateTime?
+  urgentSentAt   DateTime?
+  createdAt      DateTime  @default(now())
+}

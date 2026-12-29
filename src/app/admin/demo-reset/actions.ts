@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { isDemoMode } from "@/lib/demo";
 import { DEMO_SEED_SQL } from "@/lib/demo-seed-sql";
 import { DEMO_SCHEMA_SQL } from "@/lib/demo-schema-sql";
+import { demoReceivedInvoices, RECEIVED_INVOICE_SCHEMA_SQL } from "@/lib/demo-received-invoices";
 import { ESIGN_SCHEMA_SQL } from "@/lib/esign-schema-sql";
 
 export async function resetDemoData() {
@@ -23,6 +24,10 @@ export async function resetDemoData() {
       const esign = await tx.$queryRawUnsafe<{ t: string | null }[]>(`SELECT to_regclass('"ContractCompany"')::text AS t`);
       if (!esign[0]?.t) await tx.$executeRawUnsafe(ESIGN_SCHEMA_SQL);
       await tx.$executeRawUnsafe(`TRUNCATE "ContractEvent", "Contract", "ContractPartner", "ContractCompany"`);
+      // 受取請求書の表(無ければ作る)と見本データ
+      for (const sql of RECEIVED_INVOICE_SCHEMA_SQL) await tx.$executeRawUnsafe(sql);
+      await tx.receivedInvoice.deleteMany();
+      await tx.receivedInvoice.createMany({ data: demoReceivedInvoices(new Date()) });
     },
     { timeout: 120_000, maxWait: 20_000 },
   );

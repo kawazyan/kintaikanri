@@ -44,23 +44,30 @@ const links = [
   { href: "/admin/coin-exchanges", label: "コイン交換", icon: Gift },
   { href: "/admin/invoices", label: "請求", icon: FileText },
   { href: "/admin/contract-issue", label: "電子契約書発行", icon: FileText },
+  { href: "/admin/received-invoices", label: "受取請求書", icon: Inbox },
   { href: "/admin/admins", label: "通知先", icon: Mail },
   { href: "/admin/line", label: "LINE通知", icon: MessageCircle },
   { href: "/admin/bot", label: "BOT管理", icon: Bot },
   { href: "/admin/demo-reset", label: "デモを初期化", icon: RotateCcw },
 ];
 
-export function AdminNav() {
+// receivedCount: そのページで数えた最新の件数があれば、そちらを表示する(確定した直後に数字が残らないように)
+export function AdminNav({ receivedCount }: { receivedCount?: number } = {}) {
   const pathname = usePathname();
   const router = useRouter();
   const [pendingCount, setPendingCount] = useState(0);
+  const [fetchedInvoiceCount, setInvoiceCount] = useState(0);
+  const invoiceCount = receivedCount ?? fetchedInvoiceCount;
 
   useEffect(() => {
     let cancelled = false;
     fetch("/api/admin/pending-count")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (!cancelled && data) setPendingCount(data.count ?? 0);
+        if (!cancelled && data) {
+          setPendingCount(data.count ?? 0);
+          setInvoiceCount(data.receivedInvoiceCount ?? 0);
+        }
       })
       .catch(() => {});
     return () => {
@@ -104,6 +111,7 @@ export function AdminNav() {
               <Icon size={18} strokeWidth={2.1} />
               <span>{item.label}</span>
               {item.href === "/admin/attendance-requests" && pendingCount > 0 && <span className="kj-pending-count">{pendingCount}</span>}
+              {item.href === "/admin/received-invoices" && invoiceCount > 0 && <span className="kj-pending-count">{invoiceCount}</span>}
             </Link>
           );
         })}
