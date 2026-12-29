@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { getLineToken, sendLinePush } from "@/lib/line";
+import { getLineToken, sendLinePush, type LineTokenKind } from "@/lib/line";
 import { formatJstDate, jstDayRange, toJstDateValue, toJstTimeValue } from "@/lib/time";
 import { isDailySummaryWindow, isUpcomingShift } from "@/lib/line-notification-time";
 
@@ -7,6 +7,7 @@ const FIVE_MINUTES_MS = 5 * 60 * 1000;
 
 // 出勤5分前アラートに添付する、スタッフ用の打刻ページURL。
 // (未ログインの場合は自動でログイン画面に移動し、ログイン後に打刻画面が開く)
+const DAILY_SUMMARY_EXTRA_EMPLOYEE_CODE = "00004";
 const STAFF_CLOCK_URL = "https://kintaikanri-2.vercel.app/clock";
 
 function isUniqueConflict(error: unknown): boolean {
@@ -78,8 +79,18 @@ export async function sendDailyShiftSummary(now: Date): Promise<"skipped" | "sen
   if (!isDailySummaryWindow(now)) return "skipped";
   if (!getLineToken("manager") && !getLineToken("default")) return "skipped";
 
-  const group = await prisma.lineDailySummaryGroup.findUnique({ where: { id: "main" } });
-  if (!group?.groupId) return "skipped";
+  // 一覧用のグループに加えて、渡辺さんのグループ(勤怠用アカウントで連携)にも同じ一覧を送る。
+  const [group, extra] = await Promise.all([
+    prisma.lineDailySummaryGroup.findUnique({ where: { id: "main" } }),
+    prisma.staff.findFirst({ where: { employeeCode: DAILY_SUMMARY_EXTRA_EMPLOYEE_CODE, status: "ACTIVE" }, select: { lineGroupId: true } }),
+  ]);
+  const targets: { key: string; groupId: string; kind: LineTokenKind }[] = [];
+  const today = toJstDateValue(now);
+  if (group?.groupId) targets.push({ key: today, groupId: group.groupId, kind: "manager" });
+  if (extra?.lineGroupId && extra.lineGroupId !== group?.groupId) {
+    targets.push({ key: `${today}:${DAILY_SUMMARY_EXTRA_EMPLOYEE_CODE}`, groupId: extra.lineGroupId, kind: "default" });
+  }
+  if (!targets.length) return "skipped";
 
   const dateKey = toJstDateValue(now);
   const { start, end } = jstDayRange(now);
@@ -88,13 +99,6 @@ export async function sendDailyShiftSummary(now: Date): Promise<"skipped" | "sen
     include: { staff: true },
     orderBy: [{ startTime: "asc" }, { staff: { name: "asc" } }],
   });
-
-  try {
-    await prisma.lineDailySummary.create({ data: { dateKey, groupId: group.groupId } });
-  } catch (error) {
-    if (isUniqueConflict(error)) return "skipped";
-    throw error;
-  }
 
   const uniqueStaff = new Set(shifts.map((shift) => shift.staffId));
   const lines = [
@@ -107,11 +111,22 @@ export async function sendDailyShiftSummary(now: Date): Promise<"skipped" | "sen
   ];
 
   const chunks = splitMessage(lines);
-  for (let i = 0; i < chunks.length; i++) {
-    if (!await sendLinePush(group.groupId, chunks[i], `daily-summary:${dateKey}:${group.groupId}:${i}`, "manager")) {
-      await prisma.lineDailySummary.delete({ where: { dateKey } });
-      return "failed";
+  let result: "skipped" | "sent" | "failed" = "skipped";
+  for (const target of targets) {
+    try {
+      await prisma.lineDailySummary.create({ data: { dateKey: target.key, groupId: target.groupId } });
+    } catch (error) {
+      if (isUniqueConflict(error)) continue;
+      throw error;
     }
+    let ok = true;
+    for (let i = 0; i < chunks.length && ok; i++) {
+      ok = await sendLinePush(target.groupId, chunks[i], `daily-summary:${dateKey}:${target.groupId}:${i}`, target.kind);
+    }
+    if (!ok) {
+      await prisma.lineDailySummary.delete({ where: { dateKey: target.key } });
+      result = "failed";
+    } else if (result !== "failed") result = "sent";
   }
-  return "sent";
+  return result;
 }

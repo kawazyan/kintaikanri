@@ -1122,3 +1122,18 @@ model ReceivedInvoice {
 
   @@index([clientId])
 }
+
+// 月末の打刻チェックへの本人の回答
+model MonthCheckAnswer {
+  id             String   @id @default(cuid())
+  staffId        String
+  date           String // JSTの日付(YYYY-MM-DD)
+  issue          String // NO_IN / NO_OUT / NO_SHIFT
+  choice         String // src/lib/month-check.ts の CHOICES
+  substituteDate String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([staffId, date, issue])
+  @@index([date])
+}

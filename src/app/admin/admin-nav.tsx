@@ -28,6 +28,7 @@ const links = [
   { href: "/admin/staff", label: "スタッフ", icon: Users },
   { href: "/admin/shifts", label: "シフト", icon: CalendarDays },
   { href: "/admin/records", label: "打刻記録", icon: Clock3 },
+  { href: "/admin/month-check", label: "打刻の回答", icon: ListChecks },
   { href: "/admin/simple-attendance", label: "簡易勤怠", icon: ListChecks },
   { href: "/admin/payments", label: "振込関係", icon: Banknote },
   { href: "/admin/clients", label: "取引先窓口", icon: Building2 },

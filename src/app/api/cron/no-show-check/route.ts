@@ -7,6 +7,7 @@ import { sendLinePush } from "@/lib/line";
 import { sendDailyShiftSummary, sendUpcomingShiftAlerts } from "@/lib/line-schedule";
 import { sendPaydayNotice } from "@/lib/payday-notify";
 import { sendReceivedInvoiceReminder } from "@/lib/received-invoice";
+import { sendMonthCheck } from "@/lib/month-check-notify";
 
 export const dynamic = "force-dynamic";
 
@@ -41,8 +42,13 @@ export async function GET(req: NextRequest) {
     console.error("received invoice reminder failed", e);
     return "failed" as const;
   });
+  // 月末の打刻チェック(全員退勤後に1回)。失敗しても他の処理は止めない。
+  const monthCheck = await sendMonthCheck(now).catch((e) => {
+    console.error("month check failed", e);
+    return "failed" as const;
+  });
   if (!NO_SHOW_ALERT_ENABLED) {
-    return NextResponse.json({ checked: 0, sent: 0, lineSent: 0, lineFailed: 0, noShowAlert: "disabled", preShiftLineSent: upcoming.sent, preShiftLineFailed: upcoming.failed, dailySummary, payday, receivedInvoice });
+    return NextResponse.json({ checked: 0, sent: 0, lineSent: 0, lineFailed: 0, noShowAlert: "disabled", preShiftLineSent: upcoming.sent, preShiftLineFailed: upcoming.failed, dailySummary, payday, receivedInvoice, monthCheck });
   }
   const deadline = new Date(now.getTime() - GRACE_PERIOD_MS);
   const earliest = new Date(now.getTime() - LOOKBACK_MS);
@@ -101,5 +107,5 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  return NextResponse.json({ checked: overdueShifts.length, sent, lineSent, lineFailed, preShiftLineSent: upcoming.sent, preShiftLineFailed: upcoming.failed, dailySummary, payday, receivedInvoice });
+  return NextResponse.json({ checked: overdueShifts.length, sent, lineSent, lineFailed, preShiftLineSent: upcoming.sent, preShiftLineFailed: upcoming.failed, dailySummary, payday, receivedInvoice, monthCheck });
 }
