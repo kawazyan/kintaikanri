@@ -57,15 +57,15 @@ export default async function MonthCheckPage({ params, searchParams }: { params:
                   <div className="mt-3 grid grid-cols-2 gap-2">
                     {Object.entries(CHOICES).map(([value, label]) => (
                       <label key={value} className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl border-2 border-[#1d4ed8] px-2 text-center text-sm font-bold text-[#1d4ed8] has-[:checked]:bg-[#1d4ed8] has-[:checked]:!text-white">
-                        <input type="radio" name={`c:${k}`} value={value} defaultChecked={answer?.choice === value} className="sr-only" />
+                        <input type="radio" name={`c:${k}`} value={value} data-date={value === "ABSENT_SUB" ? "sub" : value === "SHIFT_CHANGE" ? "shift" : undefined} defaultChecked={answer?.choice === value} className="sr-only" />
                         {label}
                       </label>
                     ))}
                   </div>
                   {(
                     [
-                      ["ABSENT_SUB", "group-has-[input[value=ABSENT_SUB]:checked]:block"],
-                      ["SHIFT_CHANGE", "group-has-[input[value=SHIFT_CHANGE]:checked]:block"],
+                      ["ABSENT_SUB", "group-has-[input[data-date=sub]:checked]:block"],
+                      ["SHIFT_CHANGE", "group-has-[input[data-date=shift]:checked]:block"],
                     ] as const
                   ).map(([choice, show]) => (
                     <label key={choice} className={`mt-3 hidden text-sm font-bold text-[#1e293b] ${show}`}>
