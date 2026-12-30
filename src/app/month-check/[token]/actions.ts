@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { CHOICES, itemKey } from "@/lib/month-check";
+import { CHOICES, DATE_LABELS, itemKey } from "@/lib/month-check";
 import { loadMonthCheck, readMonthCheckToken } from "@/lib/month-check-data";
 
 export async function saveAnswers(token: string, formData: FormData) {
@@ -16,9 +16,9 @@ export async function saveAnswers(token: string, formData: FormData) {
     const k = itemKey(item);
     const choice = String(formData.get(`c:${k}`) ?? "");
     if (!Object.hasOwn(CHOICES, choice)) continue;
-    const sub = String(formData.get(`s:${k}`) ?? "");
-    const substituteDate = choice === "ABSENT_SUB" ? sub : null;
-    if (choice === "ABSENT_SUB" && !/^\d{4}-\d{2}-\d{2}$/.test(sub)) {
+    const needsDate = choice in DATE_LABELS;
+    const substituteDate = needsDate ? String(formData.get(`${choice}:${k}`) ?? "") : null;
+    if (needsDate && !/^\d{4}-\d{2}-\d{2}$/.test(substituteDate!)) {
       missingDate = true;
       continue;
     }

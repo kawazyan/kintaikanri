@@ -68,6 +68,9 @@ export const CHOICES = {
 } as const;
 export type Choice = keyof typeof CHOICES;
 
+// 続けて日付を聞く回答と、その日付の呼び方。日付は substituteDate に入れる。
+export const DATE_LABELS: Partial<Record<string, string>> = { ABSENT_SUB: "振替日", SHIFT_CHANGE: "変更後の日" };
+
 export type OpenItem = { date: string; issue: Issue };
 
 // 回答してもらう項目(日付順)。遅れは聞かない。

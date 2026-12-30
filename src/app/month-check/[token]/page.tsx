@@ -1,4 +1,4 @@
-import { CHOICES, ISSUE_LABELS, itemKey, md } from "@/lib/month-check";
+import { CHOICES, DATE_LABELS, ISSUE_LABELS, itemKey, md } from "@/lib/month-check";
 import { loadMonthCheck, readMonthCheckToken } from "@/lib/month-check-data";
 import { SubmitButton } from "@/components/submit-button";
 import { saveAnswers } from "./actions";
@@ -36,7 +36,7 @@ export default async function MonthCheckPage({ params, searchParams }: { params:
         <p className="mt-1 text-sm font-bold text-[#475569]">{me.name}さん　当てはまるボタンを押してください</p>
         {saved && (
           <p className="mt-4 rounded-xl border border-[#34d399] bg-[#ecfdf5] p-3 text-sm font-bold text-[#047857]">
-            {saved === "nodate" ? "振替日がない項目は保存されていません。振替日を選んでください。" : "回答を受け付けました。"}
+            {saved === "nodate" ? "日付がない項目は保存されていません。日付を選んでください。" : "回答を受け付けました。"}
           </p>
         )}
         {me.items.length === 0 ? (
@@ -62,10 +62,17 @@ export default async function MonthCheckPage({ params, searchParams }: { params:
                       </label>
                     ))}
                   </div>
-                  <label className="mt-3 hidden text-sm font-bold text-[#1e293b] group-has-[input[value=ABSENT_SUB]:checked]:block">
-                    振替日
-                    <input type="date" name={`s:${k}`} defaultValue={answer?.substituteDate ?? ""} className="mt-1 w-full rounded-xl border border-[#94a3b8] bg-white px-3 py-3 text-[#1e293b]" />
-                  </label>
+                  {(
+                    [
+                      ["ABSENT_SUB", "group-has-[input[value=ABSENT_SUB]:checked]:block"],
+                      ["SHIFT_CHANGE", "group-has-[input[value=SHIFT_CHANGE]:checked]:block"],
+                    ] as const
+                  ).map(([choice, show]) => (
+                    <label key={choice} className={`mt-3 hidden text-sm font-bold text-[#1e293b] ${show}`}>
+                      {DATE_LABELS[choice]}
+                      <input type="date" name={`${choice}:${k}`} defaultValue={answer?.choice === choice ? (answer.substituteDate ?? "") : ""} className="mt-1 w-full rounded-xl border border-[#94a3b8] bg-white px-3 py-3 text-[#1e293b]" />
+                    </label>
+                  ))}
                 </fieldset>
               );
             })}

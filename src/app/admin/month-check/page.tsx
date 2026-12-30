@@ -1,6 +1,6 @@
 import { requireAdmin } from "@/lib/auth";
 import { AdminNav } from "../admin-nav";
-import { CHOICES, ISSUE_LABELS, itemKey, md, FIRST_MONTH } from "@/lib/month-check";
+import { CHOICES, DATE_LABELS, ISSUE_LABELS, itemKey, md, FIRST_MONTH } from "@/lib/month-check";
 import { loadMonthCheck } from "@/lib/month-check-data";
 import { currentJstYearMonth, yearMonthLabel } from "@/lib/time";
 
@@ -41,7 +41,7 @@ export default async function MonthCheckAdminPage({ searchParams }: { searchPara
                     {a ? (
                       <span className={`font-bold ${INK}`}>
                         {CHOICES[a.choice as keyof typeof CHOICES] ?? a.choice}
-                        {a.substituteDate && `　振替日 ${md(a.substituteDate)}`}
+                        {a.substituteDate && `　${DATE_LABELS[a.choice] ?? "日付"} ${md(a.substituteDate)}`}
                       </span>
                     ) : (
                       <span className="font-bold text-[#dc2626]">未回答</span>
