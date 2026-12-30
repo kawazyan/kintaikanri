@@ -1,4 +1,4 @@
-import { CHOICES, DATE_LABELS, ISSUE_LABELS, itemKey, md } from "@/lib/month-check";
+import { CHOICES, DATE_LABELS, ISSUE_LABELS, itemKey, md, TIME_FIELDS } from "@/lib/month-check";
 import { loadMonthCheck, readMonthCheckToken } from "@/lib/month-check-data";
 import { SubmitButton } from "@/components/submit-button";
 import { saveAnswers } from "./actions";
@@ -36,7 +36,7 @@ export default async function MonthCheckPage({ params, searchParams }: { params:
         <p className="mt-1 text-sm font-bold text-[#475569]">{me.name}さん　当てはまるボタンを押してください</p>
         {saved && (
           <p className="mt-4 rounded-xl border border-[#34d399] bg-[#ecfdf5] p-3 text-sm font-bold text-[#047857]">
-            {saved === "nodate" ? "日付がない項目は保存されていません。日付を選んでください。" : "回答を受け付けました。"}
+            {saved === "nodate" ? "日付や時間がない項目は保存されていません。入力してください。" : "回答を受け付けました。"}
           </p>
         )}
         {me.items.length === 0 ? (
@@ -57,7 +57,7 @@ export default async function MonthCheckPage({ params, searchParams }: { params:
                   <div className="mt-3 grid grid-cols-2 gap-2">
                     {Object.entries(CHOICES).map(([value, label]) => (
                       <label key={value} className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl border-2 border-[#1d4ed8] px-2 text-center text-sm font-bold text-[#1d4ed8] has-[:checked]:bg-[#1d4ed8] has-[:checked]:!text-white">
-                        <input type="radio" name={`c:${k}`} value={value} data-date={value === "ABSENT_SUB" ? "sub" : value === "SHIFT_CHANGE" ? "shift" : undefined} defaultChecked={answer?.choice === value} className="sr-only" />
+                        <input type="radio" name={`c:${k}`} value={value} data-date={value === "ABSENT_SUB" ? "sub" : value === "SHIFT_CHANGE" ? "shift" : value === "LATE_EARLY" ? "late" : undefined} defaultChecked={answer?.choice === value} className="sr-only" />
                         {label}
                       </label>
                     ))}
@@ -73,6 +73,14 @@ export default async function MonthCheckPage({ params, searchParams }: { params:
                       <input type="date" name={`${choice}:${k}`} defaultValue={answer?.choice === choice ? (answer.substituteDate ?? "") : ""} className="mt-1 w-full rounded-xl border border-[#94a3b8] bg-white px-3 py-3 text-[#1e293b]" />
                     </label>
                   ))}
+                  <div className="hidden group-has-[input[data-date=late]:checked]:block">
+                    {TIME_FIELDS.map((f) => (
+                      <label key={f.key} className="mt-3 block text-sm font-bold text-[#1e293b]">
+                        {f.label}
+                        <input type="time" name={`${f.key}:${k}`} defaultValue={answer?.choice === "LATE_EARLY" ? (answer.substituteDate?.match(new RegExp(`${f.word} (\\d\\d:\\d\\d)`))?.[1] ?? "") : ""} className="mt-1 block w-full rounded-xl border border-[#94a3b8] bg-white px-3 py-3 text-[#1e293b]" />
+                      </label>
+                    ))}
+                  </div>
                 </fieldset>
               );
             })}

@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { CHOICES, DATE_LABELS, itemKey } from "@/lib/month-check";
+import { CHOICES, DATE_LABELS, itemKey, timeDetail } from "@/lib/month-check";
 import { loadMonthCheck, readMonthCheckToken } from "@/lib/month-check-data";
 
 export async function saveAnswers(token: string, formData: FormData) {
@@ -17,7 +17,15 @@ export async function saveAnswers(token: string, formData: FormData) {
     const choice = String(formData.get(`c:${k}`) ?? "");
     if (!Object.hasOwn(CHOICES, choice)) continue;
     const needsDate = choice in DATE_LABELS;
-    const substituteDate = needsDate ? String(formData.get(`${choice}:${k}`) ?? "") : null;
+    let substituteDate = needsDate ? String(formData.get(`${choice}:${k}`) ?? "") : null;
+    if (choice === "LATE_EARLY") {
+      // 遅刻・早退は、どちらかの時間が必要。
+      substituteDate = timeDetail({ in: String(formData.get(`in:${k}`) ?? ""), out: String(formData.get(`out:${k}`) ?? "") });
+      if (!substituteDate) {
+        missingDate = true;
+        continue;
+      }
+    }
     if (needsDate && !/^\d{4}-\d{2}-\d{2}$/.test(substituteDate!)) {
       missingDate = true;
       continue;

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { findIssues, askItems, monthCheckMessage, monthCheckTarget, pendingMessage, staffCheckMessage } from "./month-check";
+import { findIssues, askItems, monthCheckMessage, monthCheckTarget, pendingMessage, staffCheckMessage, answerDetail, timeDetail } from "./month-check";
 
 const jst = (s: string) => new Date(`${s}:00+09:00`);
 
@@ -42,4 +42,12 @@ test("本人向け: 遅れは聞かず、期限とリンクを入れる", () => 
   assert.match(m, /回答期限: 本日\(1\/1\)中/);
   assert.match(m, /・12\/7 退勤打刻なし/);
   assert.match(pendingMessage("2026-12", [{ name: "a", count: 2, hasGroup: false }], "u"), /・a 2件\(LINE未登録\)/);
+});
+
+test("遅刻・早退の時間は入力した分だけ残す", () => {
+  assert.equal(timeDetail({ in: "10:15", out: "" }), "出勤 10:15");
+  assert.equal(timeDetail({ in: "10:15", out: "17:00" }), "出勤 10:15　退勤 17:00");
+  assert.equal(timeDetail({ in: "", out: "25:00" }), "");
+  assert.equal(answerDetail("LATE_EARLY", "退勤 16:00"), "退勤 16:00");
+  assert.equal(answerDetail("ABSENT_SUB", "2026-12-05"), "振替日 12/5");
 });

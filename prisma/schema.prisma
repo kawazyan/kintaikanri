@@ -1130,7 +1130,7 @@ model MonthCheckAnswer {
   date           String // JSTの日付(YYYY-MM-DD)
   issue          String // NO_IN / NO_OUT / NO_SHIFT
   choice         String // src/lib/month-check.ts の CHOICES
-  substituteDate String?
+  substituteDate String? // 振替日・変更後の日(YYYY-MM-DD)、遅刻・早退は時間(例: 出勤 10:15)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 

@@ -71,6 +71,24 @@ export type Choice = keyof typeof CHOICES;
 // 続けて日付を聞く回答と、その日付の呼び方。日付は substituteDate に入れる。
 export const DATE_LABELS: Partial<Record<string, string>> = { ABSENT_SUB: "振替日", SHIFT_CHANGE: "変更後の日" };
 
+// 遅刻・早退の時刻。時刻も substituteDate の列に「出勤 10:15　退勤 17:00」の形で入れる。
+export const TIME_FIELDS = [
+  { key: "in", word: "出勤", label: "遅刻した場合：出勤した時間" },
+  { key: "out", word: "退勤", label: "早退した場合：退勤した時間" },
+] as const;
+
+export function timeDetail(times: { in: string; out: string }) {
+  return TIME_FIELDS.filter((f) => /^([01]\d|2[0-3]):[0-5]\d$/.test(times[f.key]))
+    .map((f) => `${f.word} ${times[f.key]}`)
+    .join("　");
+}
+
+export function answerDetail(choice: string, value: string | null) {
+  if (!value) return "";
+  if (choice === "LATE_EARLY") return value;
+  return `${DATE_LABELS[choice] ?? "日付"} ${md(value)}`;
+}
+
 export type OpenItem = { date: string; issue: Issue };
 
 // 回答してもらう項目(日付順)。遅れは聞かない。
