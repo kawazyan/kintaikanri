@@ -39,8 +39,10 @@ test("本人向け: 遅れは聞かず、期限とリンクを入れる", () => 
   const items = askItems({ name: "テスト　太郎", noIn: ["2026-12-20"], noOut: ["2026-12-07"], noShift: [], late: ["2026-12-05"] });
   assert.deepEqual(items.map((x) => x.date), ["2026-12-07", "2026-12-20"]);
   const m = staffCheckMessage("2026-12", "テスト　太郎", items, "2027-01-01", "https://example.com/x");
-  assert.match(m, /回答期限: 本日\(1\/1\)中/);
-  assert.match(m, /・12\/7 退勤打刻なし/);
+  assert.match(m, /今日\(1\/1\)中/);
+  assert.match(m, /テストさん、お疲れさまです/);
+  assert.match(m, /・12\/7\(月\) 退勤/);
+  assert.match(m, /・12\/20\(日\) 出勤/);
   assert.match(pendingMessage("2026-12", [{ name: "a", count: 2, hasGroup: false }], "u"), /・a 2件\(LINE未登録\)/);
 });
 

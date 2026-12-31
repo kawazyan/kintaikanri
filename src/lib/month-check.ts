@@ -123,16 +123,26 @@ export function monthCheckMessage(yearMonth: string, results: StaffIssues[], url
 export const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`;
 
 // 本人のグループに送る文。open は未回答の項目。
+const ASK_WORDS: Record<Issue, string> = { NO_IN: "出勤", NO_OUT: "退勤", NO_SHIFT: "シフトのない日の勤務" };
+const weekday = (d: string) => "日月火水木金土"[new Date(`${d}T00:00:00Z`).getUTCDay()];
+
 export function staffCheckMessage(yearMonth: string, name: string, open: OpenItem[], today: string, url: string): string {
   return [
     `【打刻の確認】${Number(yearMonth.slice(5))}月分`,
-    `${name.replace(/　/g, " ")}さん`,
-    `回答期限: 本日(${md(today)})中`,
+    `${name.split(/[\s\u3000]+/)[0]}さん、お疲れさまです！`,
+    "AI管理者です。",
     "",
-    ...open.map((x) => `・${md(x.date)} ${ISSUE_LABELS[x.issue]}`),
+    "■確認したい日",
+    ...open.map((x) => `・${md(x.date)}(${weekday(x.date)}) ${ASK_WORDS[x.issue]}`),
     "",
-    "下のリンクから回答してください。",
+    "■お願い",
+    `お手数ですが、今日(${md(today)})中に`,
+    "下のリンクから教えてください。",
+    "▼",
     url,
+    "",
+    "※AIなので返信はいりません。",
+    "　回答後の報告も大丈夫です。",
   ].join("\n");
 }
 
