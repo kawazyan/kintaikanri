@@ -44,9 +44,10 @@ function StatusBadge({ row }: { row: ViewRow }) {
 
 function Reasons({ row }: { row: ViewRow }) {
   const items = row.notes.filter((n) => n.reason);
-  if (!items.length) return null;
+  if (!items.length && !row.checks.length) return null;
   return (
     <div className="mt-1 space-y-0.5">
+      {row.checks.map((line) => <p key={line} className="text-xs font-bold text-slate-500">{line}</p>)}
       {items.map((n) => <p key={n.label} className="text-xs font-bold text-slate-500">{n.label}の理由：{n.reason}</p>)}
     </div>
   );

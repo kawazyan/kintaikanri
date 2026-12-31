@@ -3,6 +3,9 @@ import { prisma } from "@/lib/prisma";
 import { currentJstYearMonth, jstMonthRange, toJstDateValue, toJstTimeValue } from "@/lib/time";
 import { SHIFT_CHANGE_KIND_LABEL, SHIFT_CHANGE_STATUS_LABEL } from "@/lib/attendance-requests";
 import { findShiftsForClient, loadRuleIndex } from "@/lib/client-shifts";
+import { FIRST_MONTH } from "@/lib/month-check";
+import { loadMonthCheck, loadMonthCheckSends } from "@/lib/month-check-data";
+import { checkLog, type Send } from "@/lib/month-check-log";
 
 // 取引先向け「出退勤の閲覧専用ページ」用のデータ。
 // 位置情報(座標)などは返さない。見せるのは、スタッフ名・店舗・予定・出勤/退勤時刻・状態だけ。
@@ -19,6 +22,7 @@ export type ViewRow = {
   clockOut: string | null;
   status: ViewStatus;
   notes: { label: string; reason: string }[]; // スタッフが申告した「遅刻」「早退」と、その理由(申告があった日だけ)
+  checks: string[]; // 打刻の確認の記録(送信・回答・反映)
 };
 
 // スタッフ側のシフト変更の履歴(申請・変更・削除)。取引先の案件のシフトに関するものだけ。
@@ -70,6 +74,17 @@ export async function loadClientAttendance(clientId: string, yearMonth: string, 
     (reported.get(key) ?? reported.set(key, new Map()).get(key)!).set(r.reportType, r.reason);
   }
 
+  const [checkRows, sends] = shifts.length && yearMonth >= FIRST_MONTH ? await Promise.all([loadMonthCheck(yearMonth), loadMonthCheckSends(yearMonth)]) : [[], new Map<string, Send[]>()];
+  const checksFor = (s: (typeof shifts)[number]) => {
+    const staff = checkRows.find((r) => r.id === s.staffId);
+    if (!staff) return [];
+    const date = toJstDateValue(s.startTime);
+    // 反映でシフトの日付が移った回答は、対象シフトで拾う。
+    const answer = staff.answers.find((a) => a.appliedShiftId === s.id) ?? staff.answers.find((a) => a.date === date);
+    const asked = answer?.date ?? staff.items.find((x) => x.date === date)?.date;
+    return asked ? checkLog(asked, sends.get(s.staffId) ?? [], answer) : [];
+  };
+
   return shifts.map((s) => {
     const kinds = reported.get(`${s.staffId}|${toJstDateValue(s.startTime)}`);
     const absentReason = kinds?.get("ABSENCE") ?? kinds?.get("SAME_DAY_ABSENCE");
@@ -98,6 +113,7 @@ export async function loadClientAttendance(clientId: string, yearMonth: string, 
       clockIn: inn ? toJstTimeValue(inn.timestamp) : null,
       clockOut: out ? toJstTimeValue(out.timestamp) : null,
       status,
+      checks: checksFor(s),
       notes: [
         ...(absent && !inn ? [{ label: "欠勤", reason: absentReason ?? "" }] : []),
         ...(kinds?.has("LATE") ? [{ label: "遅刻", reason: kinds.get("LATE") ?? "" }] : []),

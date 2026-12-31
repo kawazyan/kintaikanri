@@ -27,7 +27,9 @@ export async function loadMonthCheck(yearMonth: string, onlyStaffId?: string) {
     });
     const mine = answers.filter((a) => a.staffId === s.id);
     const answered = new Set(mine.map(itemKey));
-    const items = askItems(issues);
+    const outDates = new Set(clocks.filter((x) => x.staffId === s.id && x.type === "OUT").map((x) => toJstDateValue(x.timestamp)));
+    const shiftDates = new Set(shifts.filter((x) => x.staffId === s.id).map((x) => toJstDateValue(x.startTime)));
+    const items = askItems(issues).map((x) => ({ ...x, hasOut: outDates.has(x.date), hasShift: shiftDates.has(x.date) }));
     return { ...s, issues, items, open: items.filter((x) => !answered.has(itemKey(x))), answers: mine };
   });
 }
@@ -47,4 +49,17 @@ export async function readMonthCheckToken(token: string): Promise<{ staffId: str
   } catch {
     return null;
   }
+}
+
+// 本人に確認を送った記録(スタッフごと)。
+export async function loadMonthCheckSends(yearMonth: string) {
+  const prefix = `month-check:${yearMonth}:`;
+  const rows = await prisma.lineDailySummary.findMany({ where: { dateKey: { startsWith: prefix } }, select: { dateKey: true, sentAt: true } });
+  const sends = new Map<string, { day: string; sentAt: Date }[]>();
+  for (const r of rows) {
+    const [staffId, day] = r.dateKey.slice(prefix.length).split(":");
+    if (staffId === "admin" || !day) continue;
+    (sends.get(staffId) ?? sends.set(staffId, []).get(staffId)!).push({ day, sentAt: r.sentAt });
+  }
+  return sends;
 }

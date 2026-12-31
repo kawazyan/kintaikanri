@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { getLineToken, sendLinePush } from "@/lib/line";
-import { monthCheckMessage, monthCheckTarget, pendingMessage, staffCheckMessage } from "@/lib/month-check";
+import { answerMessage, monthCheckMessage, monthCheckTarget, pendingMessage, staffCheckMessage, type AnsweredItem } from "@/lib/month-check";
 import { loadMonthCheck, signMonthCheckToken } from "@/lib/month-check-data";
 import { TRANSFER_NOTIFY_EMPLOYEE_CODE } from "@/lib/transfer-request-notify";
 import { jstDayRange, toJstDateValue } from "@/lib/time";
@@ -69,4 +69,13 @@ export async function sendMonthCheck(now: Date): Promise<"skipped" | "sent" | "f
     if (!(await sendOnce(`month-check:${yearMonth}:${r.id}:${today}`, r.lineGroupId, message))) ok = false;
   }
   return ok ? "sent" : "failed";
+}
+
+// 本人が回答したら、全体のグループに知らせる(反映の結果も書く)。
+export async function notifyAnswers(name: string, yearMonth: string, answers: AnsweredItem[]) {
+  if (!getLineToken("default")) return;
+  const target = await prisma.staff.findFirst({ where: { employeeCode: TRANSFER_NOTIFY_EMPLOYEE_CODE }, select: { lineGroupId: true } });
+  if (!target?.lineGroupId) return;
+  const message = answerMessage(name, answers, `${BASE_URL}/admin/month-check?m=${yearMonth}`);
+  await sendLinePush(target.lineGroupId, message.slice(0, 4900), `month-check-answer:${name}:${Date.now()}`);
 }

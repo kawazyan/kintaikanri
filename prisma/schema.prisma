@@ -1131,6 +1131,9 @@ model MonthCheckAnswer {
   issue          String // NO_IN / NO_OUT / NO_SHIFT
   choice         String // src/lib/month-check.ts の CHOICES
   substituteDate String? // 振替日・変更後の日(YYYY-MM-DD)、遅刻・早退は時間(例: 出勤 10:15)
+  appliedAt      DateTime? // 管理画面で反映した日時
+  appliedBy      String?
+  appliedShiftId String?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 

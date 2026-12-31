@@ -89,7 +89,8 @@ export function answerDetail(choice: string, value: string | null) {
   return `${DATE_LABELS[choice] ?? "日付"} ${md(value)}`;
 }
 
-export type OpenItem = { date: string; issue: Issue };
+// hasOut・hasShift は本人に送る文の「現状」に使う(未指定は、退勤打刻なし・シフトあり)。
+export type OpenItem = { date: string; issue: Issue; hasOut?: boolean; hasShift?: boolean };
 
 // 回答してもらう項目(日付順)。遅れは聞かない。
 export function askItems(r: StaffIssues): OpenItem[] {
@@ -123,8 +124,14 @@ export function monthCheckMessage(yearMonth: string, results: StaffIssues[], url
 export const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`;
 
 // 本人のグループに送る文。open は未回答の項目。
-const ASK_WORDS: Record<Issue, string> = { NO_IN: "出勤", NO_OUT: "退勤", NO_SHIFT: "シフトのない日の勤務" };
 const weekday = (d: string) => "日月火水木金土"[new Date(`${d}T00:00:00Z`).getUTCDay()];
+
+// その日の今の記録(シフトと打刻)。
+function statusLines(x: OpenItem): string[] {
+  if (x.issue === "NO_SHIFT") return ["　シフトなし", "　打刻あり"];
+  if (x.issue === "NO_OUT") return [x.hasShift === false ? "　シフトなし" : "　シフトあり", "　退勤の打刻なし"];
+  return ["　シフトあり", x.hasOut ? "　出勤の打刻なし" : "　打刻なし"];
+}
 
 export function staffCheckMessage(yearMonth: string, name: string, open: OpenItem[], today: string, url: string): string {
   return [
@@ -133,7 +140,7 @@ export function staffCheckMessage(yearMonth: string, name: string, open: OpenIte
     "AI管理者です。",
     "",
     "■確認したい日",
-    ...open.map((x) => `・${md(x.date)}(${weekday(x.date)}) ${ASK_WORDS[x.issue]}`),
+    ...open.flatMap((x) => [`・${md(x.date)}(${weekday(x.date)})`, ...statusLines(x)]),
     "",
     "■お願い",
     `お手数ですが、今日(${md(today)})中に`,
@@ -143,6 +150,23 @@ export function staffCheckMessage(yearMonth: string, name: string, open: OpenIte
     "",
     "※AIなので返信はいりません。",
     "　回答後の報告も大丈夫です。",
+  ].join("\n");
+}
+
+export type AnsweredItem = { date: string; choice: string; detail: string | null; result: { ok: true; summary: string } | { ok: false; reason: string } };
+
+// 本人が回答したときに、全体のグループへ送る知らせ。
+export function answerMessage(name: string, answers: AnsweredItem[], url: string): string {
+  return [
+    `【打刻の回答】${name.split(/[\s\u3000]+/)[0]}さん`,
+    ...answers.flatMap((a) => [
+      `・${md(a.date)}(${weekday(a.date)}) ${CHOICES[a.choice as Choice] ?? a.choice}${a.detail ? `　${answerDetail(a.choice, a.detail)}` : ""}`,
+      a.result.ok ? `　反映しました：${a.result.summary}` : `　⚠️反映できません(${a.result.reason})。手で直してください`,
+    ]),
+    "",
+    "作成済みの請求書の下書きがあれば、作り直してください",
+    "▼",
+    url,
   ].join("\n");
 }
 
