@@ -53,3 +53,15 @@ test("遅刻・早退の時間は入力した分だけ残す", () => {
   assert.equal(answerDetail("LATE_EARLY", "退勤 16:00"), "退勤 16:00");
   assert.equal(answerDetail("ABSENT_SUB", "2026-12-05"), "振替日 12/5");
 });
+
+test("翌月のシフトが未入力の人には、入力のお願いを足す", async () => {
+  const { staffCheckMessage, nextMonth, shiftMissingLines } = await import("./month-check");
+  assert.equal(nextMonth("2026-12"), "2027-01");
+  const shift = { month: "2027-01", url: "https://example.com/shift" };
+  const only = staffCheckMessage("2026-12", "見本　太郎", [], "2026-12-31", "https://example.com/c", shift);
+  assert.match(only, /【シフト入力のお願い】1月分/);
+  assert.doesNotMatch(only, /確認したい日/);
+  const both = staffCheckMessage("2026-12", "見本　太郎", [{ date: "2026-12-20", issue: "NO_IN" }], "2026-12-31", "https://example.com/c", shift);
+  assert.match(both, /確認したい日[\s\S]*■1月のシフト[\s\S]*example\.com\/shift/);
+  assert.equal(shiftMissingLines("2027-01", []), "");
+});

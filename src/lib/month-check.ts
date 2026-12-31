@@ -133,12 +133,30 @@ function statusLines(x: OpenItem): string[] {
   return ["　シフトあり", x.hasOut ? "　出勤の打刻なし" : "　打刻なし"];
 }
 
-export function staffCheckMessage(yearMonth: string, name: string, open: OpenItem[], today: string, url: string): string {
+// shift は翌月のシフトが未入力の人だけに渡す。抜けの確認と1通にまとめる。
+export type ShiftAsk = { month: string; url: string }; // month は翌月(YYYY-MM)
+
+export function staffCheckMessage(yearMonth: string, name: string, open: OpenItem[], today: string, url: string, shift?: ShiftAsk): string {
+  const no = shift ? Number(shift.month.slice(5)) : 0;
+  const hello = [`${name.split(/[\s\u3000]+/)[0]}さん、お疲れさまです！`, "AI管理者です。", ""];
+  if (shift && !open.length) {
+    return [
+      `【シフト入力のお願い】${no}月分`,
+      ...hello,
+      `${no}月のシフトが`,
+      "まだ入っていないようです。",
+      "",
+      `お手数ですが、今日(${md(today)})中に`,
+      "下のリンクから入力してください。",
+      "▼",
+      shift.url,
+      "",
+      "※AIなので返信はいりません。",
+    ].join("\n");
+  }
   return [
     `【打刻の確認】${Number(yearMonth.slice(5))}月分`,
-    `${name.split(/[\s\u3000]+/)[0]}さん、お疲れさまです！`,
-    "AI管理者です。",
-    "",
+    ...hello,
     "■確認したい日",
     ...open.flatMap((x) => [`・${md(x.date)}(${weekday(x.date)})`, ...statusLines(x)]),
     "",
@@ -148,6 +166,7 @@ export function staffCheckMessage(yearMonth: string, name: string, open: OpenIte
     "▼",
     url,
     "",
+    ...(shift ? [`■${no}月のシフト`, "まだ入っていないようです。", "こちらから入力してください。", "▼", shift.url, ""] : []),
     "※AIなので返信はいりません。",
     "　回答後の報告も大丈夫です。",
   ].join("\n");
@@ -179,4 +198,15 @@ export function pendingMessage(yearMonth: string, pending: { name: string; count
     "",
     `▼回答を見る\n${url}`,
   ].join("\n");
+}
+
+export const nextMonth = (yearMonth: string) => {
+  const [y, m] = yearMonth.split("-").map(Number);
+  return new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 7);
+};
+
+// 全体のグループへの一覧に足す、翌月のシフトが未入力の人。
+export function shiftMissingLines(month: string, names: string[]): string {
+  if (!names.length) return "";
+  return [`■${Number(month.slice(5))}月のシフト未入力`, ...names.map((n) => `・${n.replace(/　/g, " ")}`)].join("\n");
 }
