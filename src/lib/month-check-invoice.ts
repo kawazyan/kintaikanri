@@ -16,14 +16,24 @@ export function decideInvoiceAction(latest: { status: string; statement: Stateme
   return { kind: "REBUILD" };
 }
 
-// 作り直した結果に、前の下書きにいた人や人ごとの経費が残っていなければ、その名前を返す(あれば前の下書きを残す)。
+// 作り直した結果で消える、前の下書きの行(人・経費・共通の項目)の名前を返す(あれば前の下書きを残す)。
+// 同じ人の行が複数あることがある(前の月の分を足した行など)ので、行の数で比べる。
 export function lostInRebuild(before: StatementSnapshot, after: StatementSnapshot): string[] {
   const key = (x: { name: string; section?: string }) => `${x.name}|${x.section ?? ""}`;
-  const next = new Map(after.staff.map((x) => [key(x), x]));
-  return [...new Set(before.staff.filter((x) => {
-    const n = next.get(key(x));
-    return !n || (x.extras?.length ?? 0) > (n.extras?.length ?? 0);
-  }).map((x) => x.name))];
+  const rest = [...after.staff];
+  const lost = before.staff.filter((x) => {
+    const i = rest.findIndex((n) => key(n) === key(x));
+    if (i < 0) return true;
+    const [n] = rest.splice(i, 1);
+    return (x.extras?.length ?? 0) > (n.extras?.length ?? 0);
+  }).map((x) => x.name);
+  const labels = (after.clientExtras ?? []).map((e) => e.label);
+  for (const e of before.clientExtras ?? []) {
+    const i = labels.indexOf(e.label);
+    if (i < 0) lost.push(e.label);
+    else labels.splice(i, 1);
+  }
+  return [...new Set(lost)];
 }
 
 export function invoiceNotice(yearMonth: string, lines: string[], url: string): string {

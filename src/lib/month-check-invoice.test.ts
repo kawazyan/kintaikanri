@@ -22,3 +22,8 @@ test("作り直しで消える人を見つける", () => {
   assert.deepEqual(lostInRebuild(snap({ staff: [staff("A"), staff("篠山")] }), snap()), ["篠山"]);
   assert.deepEqual(lostInRebuild(snap(), snap()), []);
 });
+
+test("同じ人の2行目(前の月の分)や共通の項目が消える作り直しも見つける", () => {
+  assert.deepEqual(lostInRebuild(snap({ staff: [staff("A"), staff("A")] }), snap()), ["A"]);
+  assert.deepEqual(lostInRebuild(snap({ clientExtras: [{ label: "販促費" }] }), snap()), ["販促費"]);
+});
