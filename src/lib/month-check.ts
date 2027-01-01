@@ -183,7 +183,7 @@ export function answerMessage(name: string, answers: AnsweredItem[], url: string
       a.result.ok ? `　反映しました：${a.result.summary}` : `　⚠️反映できません(${a.result.reason})。手で直してください`,
     ]),
     "",
-    "作成済みの請求書の下書きがあれば、作り直してください",
+    "請求書の下書きは自動で直します(結果は別で知らせます)",
     "▼",
     url,
   ].join("\n");
