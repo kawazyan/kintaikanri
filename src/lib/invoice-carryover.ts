@@ -21,8 +21,11 @@ export function mergeCarryOver(
     return { staff: fresh.staff, clientExtras: fresh.clientExtras, notes };
   }
 
+  const key = (x: { name: string; section?: string }) => `${normName(x.name)}|${x.section ?? ""}`;
   const staff = fresh.staff.map((f) => {
-    const p = prev.staff.find((x) => normName(x.name) === normName(f.name) && (x.section ?? "") === (f.section ?? ""));
+    // 同じ人の行が複数あるときは、稼働日のある行を元にする(稼働日のない行は、手で足した前の月の分など)。
+    const rows = prev.staff.filter((x) => key(x) === key(f));
+    const p = rows.find((x) => x.dates.length) ?? rows[0];
     const b = baseline.staff.find((x) => normName(x.name) === normName(f.name) && ((x as { section?: string }).section ?? "") === (f.section ?? ""));
     if (!p || !b) return f;
     const out: StatementStaff = { ...f };
@@ -58,6 +61,20 @@ export function mergeCarryOver(
     if (carried.length) notes.push(`${f.name}さん: 前の下書きで直した「${carried.join("・")}」を引き継ぎました。`);
     return out;
   });
+
+  // 手で足した行(稼働日がなく、自動計算の元の値にない行。例: 前の月の分)は、そのまま引き継ぐ。同じ人の行があれば、その下に置く。
+  const inBaseline = baseline.staff.filter((x) => !x.dates.length).map((x) => key(x as { name: string; section?: string }));
+  for (const p of prev.staff) {
+    if (p.dates.length || p.manual) continue;
+    const i = inBaseline.indexOf(key(p));
+    if (i >= 0) {
+      inBaseline.splice(i, 1);
+      continue;
+    }
+    const at = staff.map(key).lastIndexOf(key(p));
+    staff.splice(at < 0 ? staff.length : at + 1, 0, p);
+    notes.push(`${p.name}さん: 前の下書きで足した行を引き継ぎました。`);
+  }
 
   for (const p of prev.staff) {
     if (!staff.some((x) => normName(x.name) === normName(p.name) && (x.section ?? "") === (p.section ?? ""))) {

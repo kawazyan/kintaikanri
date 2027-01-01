@@ -74,3 +74,14 @@ test("前の下書きにいたスタッフが今回いなければ注意を出�
   assert.equal(r.staff.length, 1);
   assert.ok(r.notes.some((n) => n.includes("佐藤")));
 });
+
+test("手で足した行(稼働日なし。前の月の分)は、何度作り直しても引き継ぐ", () => {
+  const added = staff("山田", { dates: [], dayPlaces: {}, days: 21, serviceExTax: 330000, serviceCalc: "11月分" });
+  const prev = prevOf([staff("山田"), added, staff("佐藤")], [staff("山田"), staff("佐藤")]);
+  const fresh = [staff("山田", { serviceExTax: 30000 }), staff("佐藤")];
+  const r = mergeCarryOver({ staff: fresh, clientExtras: [] }, prev);
+  assert.deepEqual(r.staff.map((s) => [s.name, s.serviceExTax]), [["山田", 30000], ["山田", 330000], ["佐藤", 20000]]);
+  // 作り直した下書き(元の値は自動計算だけ)をもう一度作り直しても、残る。
+  const again = mergeCarryOver({ staff: fresh, clientExtras: [] }, prevOf(r.staff, fresh));
+  assert.equal(again.staff.length, 3);
+});
