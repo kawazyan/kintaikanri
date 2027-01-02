@@ -7,6 +7,7 @@ import { getStaffId } from "@/lib/auth";
 import { computeTransferBalance } from "@/lib/earnings";
 import { fromJstInputValue } from "@/lib/time";
 import { notifyTransferRequest } from "@/lib/transfer-request-notify";
+import { earliestDesiredDate } from "@/lib/transfer-date";
 import { recordAudit, yenText } from "@/lib/audit";
 
 export async function createTransferRequest(input: {
@@ -27,6 +28,9 @@ export async function createTransferRequest(input: {
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.desiredDate)) {
     return { error: "希望振込日を選択してください" };
+  }
+  if (input.desiredDate < earliestDesiredDate()) {
+    return { error: "希望振込日は翌日以降を選択してください" };
   }
 
   // Recomputed server-side — never trust a client-supplied "available amount".

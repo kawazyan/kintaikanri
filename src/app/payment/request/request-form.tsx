@@ -4,12 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { YenInput } from "@/components/yen-input";
 import { createTransferRequest } from "../actions";
-
-function todayDateValue(): string {
-  const now = new Date();
-  const jst = new Date(now.getTime() + 9 * 60 * 60 * 1000);
-  return jst.toISOString().slice(0, 10);
-}
+import { earliestDesiredDate } from "@/lib/transfer-date";
 
 const PRIMARY_BUTTON =
   "relative flex-1 overflow-hidden rounded-xl bg-gradient-to-b from-red-400 via-[#e0272e] to-red-800 py-3 text-sm font-semibold text-white active:scale-[0.98] disabled:opacity-40";
@@ -24,7 +19,7 @@ export function RequestForm({ availableAmount, pendingAmount = 0, requestableAmo
   const router = useRouter();
   const [step, setStep] = useState<"input" | "confirm">("input");
   const [amount, setAmount] = useState<number | null>(null);
-  const [desiredDate, setDesiredDate] = useState(todayDateValue());
+  const [desiredDate, setDesiredDate] = useState(earliestDesiredDate());
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -33,6 +28,10 @@ export function RequestForm({ availableAmount, pendingAmount = 0, requestableAmo
   function goConfirm() {
     if (!amountValid || !desiredDate) {
       setError("入力内容を確認してください");
+      return;
+    }
+    if (desiredDate < earliestDesiredDate()) {
+      setError("希望振込日は翌日以降を選択してください");
       return;
     }
     setError(null);
@@ -92,9 +91,11 @@ export function RequestForm({ availableAmount, pendingAmount = 0, requestableAmo
             <input
               type="date"
               value={desiredDate}
+              min={earliestDesiredDate()}
               onChange={(e) => setDesiredDate(e.target.value)}
               className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-red-500 focus:outline-none"
             />
+            <span className="text-xs text-slate-500">当日は選べません(最短で翌日)</span>
           </label>
 
           {error && <p className="text-sm text-red-600">{error}</p>}
